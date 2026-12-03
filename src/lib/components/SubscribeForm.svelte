@@ -104,7 +104,8 @@
 	{/if}
 
 	<p class="note">
-		Un email de confirmation vous sera envoyé. Votre adresse sert uniquement aux alertes NotifArc.
+		Un email de confirmation vous sera envoyé.<br />
+		Votre adresse sert uniquement aux alertes NotifArc.
 	</p>
 </form>
 
