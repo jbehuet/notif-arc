@@ -8,7 +8,7 @@ export async function handler() {
 
 export async function purgeLogs(dryRun = false) {
 	const store = getStore({
-		name: 'notif-arc',
+		name: process.env.BLOBS_STORE_NAME || 'notif-arc',
 		siteID: process.env.NETLIFY_SITE_ID,
 		token: process.env.NETLIFY_AUTH_TOKEN
 	});
