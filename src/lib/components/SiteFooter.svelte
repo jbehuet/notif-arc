@@ -4,7 +4,7 @@
 
 <footer class="site-footer">
 	<div class="inner">
-		<span>NotifArc · Projet indépendant</span>
+		<span>NotifArc - Projet indépendant</span>
 		<span class="links">
 			<a href="mailto:jbehuet@gmail.com">Contact</a>
 			<span>v{APP_VERSION}</span>

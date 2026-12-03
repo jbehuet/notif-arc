@@ -14,7 +14,7 @@
 	const total = $derived(all.length);
 	const summary = $derived(
 		`${total} ${total > 1 ? 'mandats en ligne' : 'mandat en ligne'}` +
-			(savedAt ? ` · mis à jour le ${savedAt}` : '')
+			(savedAt ? `, mis à jour le ${savedAt}` : '')
 	);
 
 	// Desktop : filtre par discipline (« Tous » par défaut).

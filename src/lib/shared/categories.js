@@ -39,7 +39,7 @@ export const CATEGORIES = [
 		color: '#7A5634',
 		bg: '#F1E9E0',
 		label: 'Nature',
-		subtitle: 'Parcours nature plein air',
+		subtitle: 'Parcours en nature',
 		emoji: '🦌',
 		disabled: false
 	},

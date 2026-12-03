@@ -7,9 +7,8 @@
 
 <section class="hero">
 	<div class="intro">
-		<p class="eyebrow">Alertes mandats · tir à l’arc</p>
-		<h1>Soyez prévenu dès qu’un mandat est publié.</h1>
-		<p class="lead">Un email dès qu’une compétition apparaît dans vos disciplines.</p>
+		<h1>Ne manquez plus aucun mandat.</h1>
+		<p class="lead">Un email dès qu’un nouveau mandat est publié.</p>
 		<ul>
 			<li>
 				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
@@ -30,40 +29,29 @@
 
 <style>
 	.hero {
-		max-width: 1120px;
+		max-width: 880px;
 		margin: 0 auto;
 		margin-bottom: 0;
-		padding: 3rem 1.5rem;
+		padding: 2rem 1.5rem 2.5rem;
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 2.5rem;
+		flex-direction: column;
+		gap: 1.25rem;
 	}
 	.intro {
-		flex: 1 1 260px;
-		max-width: 320px;
 		min-width: 0;
 	}
-	.eyebrow {
-		margin: 0 0 0.75rem;
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: var(--na-teal);
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-	}
 	h1 {
-		margin: 0 0 1rem;
+		margin: 0 0 0.375rem;
 		font-family: var(--na-font-title);
 		font-weight: 700;
-		font-size: 2.375rem;
-		line-height: 1.08;
+		font-size: 2.5rem;
+		line-height: 1.1;
 		letter-spacing: -0.02em;
 		color: var(--na-ink);
 	}
 	.lead {
-		margin: 0 0 1.25rem;
-		font-size: 1rem;
+		margin: 0 0 0.625rem;
+		font-size: 1.0625rem;
 		line-height: 1.55;
 		color: var(--na-text-2);
 	}
@@ -71,8 +59,8 @@
 		margin: 0;
 		padding: 0;
 		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.5rem;
 		font-size: 0.875rem;
 		color: var(--na-text-2);
 	}
@@ -88,21 +76,22 @@
 		stroke: var(--na-teal);
 		stroke-width: 2.4;
 	}
+	.intro {
+		text-align: center;
+	}
+	ul {
+		justify-content: center;
+	}
 	@media (max-width: 720px) {
 		.hero {
 			padding: 1.5rem 1rem;
 			gap: 1.125rem;
 		}
-		.intro {
-			max-width: none;
-		}
-		.eyebrow,
 		ul {
 			display: none;
 		}
 		h1 {
 			font-size: 1.75rem;
-			line-height: 1.1;
 			margin-bottom: 0.5rem;
 		}
 		.lead {

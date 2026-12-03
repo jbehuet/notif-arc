@@ -116,11 +116,11 @@
 		background: #fff;
 		border: 1px solid var(--na-border);
 		border-radius: 20px;
-		padding: 2rem;
+		padding: 1.5rem 2rem;
 		box-shadow: 0 12px 32px rgba(18, 35, 43, 0.06);
 		display: flex;
 		flex-direction: column;
-		gap: 1.5rem;
+		gap: 1.125rem;
 	}
 	.head {
 		display: flex;
@@ -128,7 +128,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-bottom: 1.25rem;
+		padding-bottom: 1rem;
 		border-bottom: 1px solid var(--na-border);
 	}
 	h2 {
@@ -159,7 +159,7 @@
 	legend {
 		font-size: 0.9375rem;
 		font-weight: 600;
-		margin-bottom: 0.75rem;
+		margin-bottom: 0.5rem;
 		color: var(--na-ink);
 	}
 	.cards {
@@ -327,8 +327,15 @@
 		.head p {
 			font-size: 0.8125rem;
 		}
+		.head {
+			flex-wrap: nowrap;
+			align-items: flex-start;
+		}
+		.head > div {
+			min-width: 0;
+		}
 		.head img {
-			width: 92px;
+			width: 84px;
 		}
 		.cards {
 			grid-template-columns: minmax(0, 1fr);
