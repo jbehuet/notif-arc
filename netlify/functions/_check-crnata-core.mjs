@@ -8,7 +8,21 @@ import { SubscribersStore } from '../../src/lib/shared/subscribersStore.js';
 import { EventsStore } from '../../src/lib/shared/eventsStore.js';
 import { LogsStore } from '../../src/lib/shared/logsStore.js';
 
-const BUCKET_NAME = 'notif-arc';
+import { resolveRuntimeConfig } from '../../src/lib/shared/runtimeConfig.js';
+import { createMailer } from '../../src/lib/shared/mailer.js';
+
+// Les fonctions planifiées ne tournent qu'en production. Le store et le mode d'envoi
+// restent configurables (variables BLOBS_STORE_NAME et EMAIL_MODE de l'interface Netlify).
+const runtime = resolveRuntimeConfig({
+	context: process.env.NOTIFARC_CONTEXT || 'production',
+	storeName: process.env.BLOBS_STORE_NAME,
+	emailMode: process.env.EMAIL_MODE
+});
+const mailer = createMailer({
+	apiKey: process.env.RESEND_API_KEY,
+	mode: runtime.emailMode,
+	fetchImpl: fetch
+});
 
 function nowFR() {
 	return new Date().toLocaleString('fr-FR', { timeZone: process.env.LOCAL_TZ || 'Europe/Paris' });
@@ -55,7 +69,7 @@ export async function runCheck({ dryRun = false }) {
 
 	const LOG_KEY = `logs/${Date.now()}.json`;
 	const STORE = getStore({
-		name: BUCKET_NAME,
+		name: runtime.storeName,
 		siteID: process.env.NETLIFY_SITE_ID,
 		token: process.env.NETLIFY_AUTH_TOKEN
 	});
@@ -190,18 +204,9 @@ export async function runCheck({ dryRun = false }) {
 			);
 		} else {
 			// --- envoi via Resend ---
-			const resp = await fetch('https://api.resend.com/emails/batch', {
-				method: 'POST',
-				headers: {
-					Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-					'Content-Type': 'application/json'
-				},
-				body: JSON.stringify(batch)
-			});
-
-			const text = await resp.text();
-			console.log('Resend:', resp.status, text);
-			log.traces.push(`${ts} - Resend: ${resp.status} : ${text}`);
+			const { status, text } = await mailer.sendBatch(batch);
+			console.log('Resend:', status, text);
+			log.traces.push(`${ts} - Resend: ${status} : ${text}`);
 		}
 
 		console.log(

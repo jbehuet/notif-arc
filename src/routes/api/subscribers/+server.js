@@ -1,12 +1,8 @@
 import { error, json } from '@sveltejs/kit';
-import {
-	ADMIN_TOKEN,
-	APP_BASE_URL,
-	RESEND_API_KEY,
-	RESEND_FROM,
-	SECRET_KEY
-} from '$env/static/private';
+import { ADMIN_TOKEN, APP_BASE_URL, RESEND_FROM, SECRET_KEY } from '$env/static/private';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
+import { mailer } from '$lib/server/mailer.js';
+import { siteUrl } from '$lib/server/config.js';
 import { Bucket } from '$lib/utils/bucket.js';
 import { signToken } from '$lib/utils/tokens.js';
 import { emailHeader } from '$lib/shared/email.js';
@@ -38,24 +34,17 @@ export const PUT = async ({ request, url }) => {
 		await subscribersStore.createOrUpdate(subscriber);
 	} else if (status === 'pending') {
 		const token = signToken(email, 'confirm', SECRET_KEY);
-		const link = `${APP_BASE_URL || url.origin}/confirm?token=${token}`;
+		const link = `${siteUrl(url, APP_BASE_URL)}/confirm?token=${token}`;
 
-		await fetch('https://api.resend.com/emails', {
-			method: 'POST',
-			headers: {
-				Authorization: `Bearer ${RESEND_API_KEY}`,
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({
-				from: RESEND_FROM,
-				to: [email],
-				subject: '[Rappel] Confirmez votre souscription — NotifArc',
-				html: `
+		await mailer.send({
+			from: RESEND_FROM,
+			to: [email],
+			subject: '[Rappel] Confirmez votre souscription — NotifArc',
+			html: `
             ${emailHeader()}
             <p>Bonjour,</p>
             <p>Il ne vous reste plus qu’une étape pour activer votre souscription à <a href="https://www.notif-arc.fr">NotifArc</a> confirmez votre adresse e-mail en cliquant sur le lien suivant :</p>
             <p><a href="${link}">Confirmer mon email</a></p>`
-			})
 		});
 	}
 

@@ -8,6 +8,7 @@ NotifArc envoie un email aux archers quand un nouveau mandat de compétition est
 
 - Ne jamais pousser sur `main` : Netlify déploie la production depuis `main`. Toujours travailler sur une branche et ouvrir une pull request.
 - Ne jamais lire, écrire ni supprimer de données dans le store Netlify Blobs de production (`notif-arc`), et ne jamais envoyer de vrai email via Resend.
+- Hors production, le code utilise automatiquement le store `notif-arc-staging` et n'envoie aucun email (mode log) : voir `src/lib/shared/runtimeConfig.js`. Ne pas contourner ce garde-fou. Tout envoi d'email passe par le mailer (`src/lib/server/mailer.js` ou `createMailer`), jamais par un appel direct à Resend.
 - Ne jamais ajouter de secret au dépôt (`.env*`, clés API, tokens).
 - Le format des données stockées (`subscribers.json`, `nouvelle_aquitaine_events.json`) est utilisé par la production : tout changement doit rester compatible avec les données existantes ou fournir une migration explicite, décrite dans la PR.
 - Ne pas modifier les URL publiques `/confirm`, `/unsubscribe`, `/preferences` et `/r` sans compatibilité : elles figurent dans des emails déjà envoyés.
@@ -31,7 +32,8 @@ NotifArc envoie un email aux archers quand un nouveau mandat de compétition est
 
 ```bash
 npm ci
-npm run dev        # nécessite un .env.local (voir README) — attention : pointe sur le store configuré
+npm run dev        # nécessite un .env.local (copier .env.example) — store de test, emails en log
+npm run seed:staging  # mandats d'exemple dans le store de test
 npm run lint       # prettier --check + eslint
 npm run format     # prettier --write
 npm test           # vitest : store en mémoire et emails interceptés, aucun appel réel

@@ -90,11 +90,12 @@
 				{#if !category.disabled}
 					<details>
 						<summary
-							>{category.emoji} {category.label} ({data.events[category.slug].length})</summary
+							>{category.emoji}
+							{category.label} ({(data.events[category.slug] ?? []).length})</summary
 						>
 						<ul class="list">
 							<!-- clé = index : un même lien peut apparaître deux fois côté CRNATA -->
-							{#each data.events[category.slug] as event, i (i)}
+							{#each data.events[category.slug] ?? [] as event, i (i)}
 								<li>
 									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
 									<a href={event.href} target="_blank">{event.title}</a>
@@ -105,7 +106,7 @@
 					</details>
 				{/if}
 			{/each}
-			<small>Mise à jour le {data.savedAt}</small>
+			{#if data.savedAt}<small>Mise à jour le {data.savedAt}</small>{/if}
 		</footer>
 	</article>
 </main>

@@ -30,11 +30,12 @@ describe('/confirm', () => {
 
 		expect(state.emails).toHaveLength(1);
 		const mail = state.emails[0].body;
+		// Hors production, les liens pointent vers le site courant (ici https://test.local).
 		expect(mail.headers['List-Unsubscribe']).toBe(
-			`<https://www.notif-arc.fr/unsubscribe?t=${saved.token}>`
+			`<https://test.local/unsubscribe?t=${saved.token}>`
 		);
-		expect(mail.html).toContain(`unsubscribe?t=${saved.token}`);
-		expect(mail.html).toContain(`preferences?t=${saved.token}`);
+		expect(mail.html).toContain(`https://test.local/unsubscribe?t=${saved.token}`);
+		expect(mail.html).toContain(`https://test.local/preferences?t=${saved.token}`);
 	});
 
 	it('ne renvoie pas d’email ni ne change le token si le lien est réutilisé', async () => {

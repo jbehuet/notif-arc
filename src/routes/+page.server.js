@@ -6,6 +6,6 @@ export const load = async () => {
 	let content = await eventsStore.get();
 	return {
 		events: content,
-		savedAt: content.savedAt
+		savedAt: content.savedAt ?? null
 	};
 };
