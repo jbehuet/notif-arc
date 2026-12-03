@@ -83,7 +83,7 @@ describe('tâche planifiée check-crnata', () => {
 		const mails = state.batches.flat();
 		expect(mails.map((m) => m.to).sort()).toEqual(['gironde@b.fr', 'tous@b.fr', 'vide@b.fr']);
 		expect(mails.find((m) => m.to === 'gironde@b.fr').html).toContain(
-			'Départements : Dordogne (24), Gironde (33).'
+			'Départements : Dordogne (24), Gironde (33)'
 		);
 	});
 

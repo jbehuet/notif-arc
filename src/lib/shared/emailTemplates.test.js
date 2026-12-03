@@ -77,7 +77,9 @@ describe('gabarits des emails', () => {
 		expect(mail.html).toContain('1 autre mandat Tir à 18m est déjà en ligne.');
 		expect(mail.html).toContain(`${BASE}/unsubscribe?t=${encodeURIComponent('tok/+=')}`);
 		expect(mail.html).toContain(`${BASE}/preferences?t=${encodeURIComponent('tok/+=')}`);
-		expect(mail.html).toContain('Disciplines suivies : Tir à 18m, Nature');
+		expect(mail.html).toContain('Vos alertes');
+		expect(mail.html).toContain('Tir à 18m, Nature');
+		expect(mail.html).toContain('Toute la ligue Nouvelle-Aquitaine');
 		// Mérignac (12 déc.) avant St Médard (19 déc.)
 		expect(mail.html.indexOf('Mérignac')).toBeLessThan(mail.html.indexOf('St Médard'));
 		expect(mail.text).toContain('Se désinscrire : https://test.local/unsubscribe?t=');
