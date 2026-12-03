@@ -128,7 +128,7 @@
 						<th scope="col" class="hide-sm">Disciplines</th>
 						<th scope="col">Statut</th>
 						<th scope="col" class="hide-sm">Inscription</th>
-						<th scope="col" class="hide-sm">Dernier clic</th>
+						<th scope="col" class="hide-sm">Activité</th>
 						<th scope="col" class="right">Action</th>
 					</tr>
 				</thead>
@@ -150,8 +150,7 @@
 							</td>
 							<td class="muted hide-sm">{s.date}</td>
 							<td class="hide-sm nowrap" class:muted={!s.inactive}>
-								{#if s.inactive}<span class="inactive">Inactif</span>{/if}
-								{s.lastClick}
+								{#if s.inactive}<span class="inactive">Inactif</span>{:else}{s.lastClick}{/if}
 							</td>
 							<td class="right">
 								{#if st}
@@ -334,7 +333,6 @@
 	}
 	.inactive {
 		display: inline-flex;
-		margin-right: 0.375rem;
 		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
 		background: #fbe9e4;
