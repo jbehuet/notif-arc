@@ -1,33 +1,33 @@
 @media screen and (max-width: 768px) {
-  fieldset {
-    display: block !important;
+	fieldset {
+		display: block !important;
 
-    input {
-      border-top-right-radius: var(--pico-border-radius) !important;
-      border-bottom-right-radius: var(--pico-border-radius) !important;
-      margin-bottom:var(--pico-spacing) !important;
-    }
+		input {
+			border-top-right-radius: var(--pico-border-radius) !important;
+			border-bottom-right-radius: var(--pico-border-radius) !important;
+			margin-bottom: var(--pico-spacing) !important;
+		}
 
-    button {
-      width: 100% !important;
-    }
-  }
+		button {
+			width: 100% !important;
+		}
+	}
 
-  .container{
-    padding-top: .2rem;
-    padding-right: .2rem;
-    padding-left: .2rem;
-  }
+	.container {
+		padding-top: 0.2rem;
+		padding-right: 0.2rem;
+		padding-left: 0.2rem;
+	}
 
-  header{
-    .logo{
-      padding: 0;
-    }
-  }
+	header {
+		.logo {
+			padding: 0;
+		}
+	}
 
-  .items-space-between{
-    flex-direction: column;
-    align-items: initial;
-    gap: 1rem;
-  }
+	.items-space-between {
+		flex-direction: column;
+		align-items: initial;
+		gap: 1rem;
+	}
 }
