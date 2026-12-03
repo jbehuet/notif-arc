@@ -130,7 +130,10 @@ export async function runCheck({ dryRun = false }) {
 	const subscribersStore = new SubscribersStore(STORE);
 	const subscribers = await subscribersStore.list();
 	const usersToNotify = subscribers.filter(
-		(u) => u.categories.some((c) => changedCategories.includes(c)) && u.status === 'confirmed'
+		(u) =>
+			u.status === 'confirmed' &&
+			Array.isArray(u.categories) &&
+			u.categories.some((c) => changedCategories.includes(c))
 	);
 
 	const segments = new Map();
