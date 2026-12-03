@@ -7,6 +7,7 @@ import {
 	mandateLink,
 	welcomeEmail
 } from './emailTemplates.js';
+import { activityId } from './activity.js';
 
 const BASE = 'https://test.local';
 const ev = (slug, title, date) => ({
@@ -71,7 +72,7 @@ describe('gabarits des emails', () => {
 			knownEvents: { tir18m: [ASIUS] }
 		});
 		expect(mail.subject).toBe('2 nouveaux mandats Tir à 18m : Mérignac, St Médard en Jalles');
-		expect(mail.html).toContain(mandateLink(BASE, MERIGNAC.href));
+		expect(mail.html).toContain(mandateLink(BASE, MERIGNAC.href).replace(/&/g, '&amp;'));
 		expect(mail.html).not.toContain(mandateLink(BASE, ASIUS.href));
 		expect(mail.html).toContain('1 autre mandat Tir à 18m est déjà en ligne.');
 		expect(mail.html).toContain(`${BASE}/unsubscribe?t=${encodeURIComponent('tok/+=')}`);
@@ -80,6 +81,15 @@ describe('gabarits des emails', () => {
 		// Mérignac (12 déc.) avant St Médard (19 déc.)
 		expect(mail.html.indexOf('Mérignac')).toBeLessThan(mail.html.indexOf('St Médard'));
 		expect(mail.text).toContain('Se désinscrire : https://test.local/unsubscribe?t=');
+		// Liens des mandats avec l'identifiant d'activité de l'abonné et la discipline.
+		const tracked = mandateLink(BASE, MERIGNAC.href, {
+			id: activityId('tok/+='),
+			category: 'tir18m'
+		});
+		expect(tracked).toMatch(/&a=[0-9a-f]{16}&c=tir18m$/);
+		expect(mail.html).toContain(tracked.replace(/&/g, '&amp;'));
+		expect(mail.text).toContain(tracked);
+		expect(mail.html).not.toContain('tok/+=&');
 	});
 
 	it('alerte : un titre de mandat ne peut pas injecter de HTML', () => {

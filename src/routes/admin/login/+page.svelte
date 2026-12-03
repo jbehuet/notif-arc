@@ -69,7 +69,7 @@
 
 <style>
 	.login {
-		max-width: 420px;
+		max-width: 28rem;
 		margin: 0 auto;
 		padding: 3rem 1rem;
 	}
@@ -131,7 +131,8 @@
 		font-size: 0.875rem;
 		font-weight: 600;
 	}
-	input {
+	.field input {
+		height: 3rem;
 		min-height: 3rem;
 		margin: 0;
 		padding: 0 0.875rem;
@@ -146,13 +147,15 @@
 		border-radius: 10px;
 		background: #fff;
 	}
-	.password input {
+	.field .password input {
+		height: 2.875rem;
+		min-height: 0;
 		flex: 1;
 		min-width: 0;
 		border: 0;
 		background: transparent;
 	}
-	.password input:focus {
+	.field .password input:focus {
 		box-shadow: none;
 	}
 	.password:focus-within {

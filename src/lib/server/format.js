@@ -15,3 +15,12 @@ export function shortDate(ms) {
 	if (!ms) return '';
 	return new Date(ms).toLocaleDateString('fr-FR', { timeZone: TZ });
 }
+
+/** « aujourd'hui », « hier », « il y a 12 j » ; « jamais » sans date. */
+export function sinceLabel(ms, now = Date.now()) {
+	if (!ms) return 'jamais';
+	const days = Math.floor((now - ms) / (24 * 60 * 60 * 1000));
+	if (days <= 0) return 'aujourd’hui';
+	if (days === 1) return 'hier';
+	return `il y a ${days} j`;
+}

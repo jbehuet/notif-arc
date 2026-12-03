@@ -1,5 +1,6 @@
 // Netlify Scheduled Function — Clean logs
 import { getStore } from '@netlify/blobs';
+import { CLICKS_PREFIX, isExpiredClick } from '../../src/lib/shared/activity.js';
 
 export async function handler() {
 	const DRY_RUN = String(process.env.DRY_RUN || '').toLowerCase() === '1';
@@ -31,11 +32,21 @@ export async function purgeLogs(dryRun = false) {
 	}
 
 	console.log(`[purge] Logs ${logsToDelete.length} supprimés`);
+
+	// Clics des abonnés plus vieux que la durée de conservation (voir activity.js) ---
+	const { blobs: clicks } = await store.list({ prefix: CLICKS_PREFIX });
+	const clicksToDelete = clicks.filter((b) => isExpiredClick(b.key));
+	console.log(`[purge] ${clicksToDelete.length} clics à supprimer`);
+	if (!dryRun) {
+		await Promise.allSettled(clicksToDelete.map((b) => store.delete(b.key)));
+	}
+
 	return {
 		statusCode: 200,
 		body: JSON.stringify({
 			dryRun: dryRun,
-			deletedLogs: dryRun ? 0 : logsToDelete.length
+			deletedLogs: dryRun ? 0 : logsToDelete.length,
+			deletedClicks: dryRun ? 0 : clicksToDelete.length
 		})
 	};
 }

@@ -11,6 +11,7 @@
 		picked ?? firstCategoryWithEvents(categories, data.events) ?? categories[0].slug
 	);
 	const rows = $derived(formatEvents(data.events[current]));
+	const currentCategory = $derived(categories.find((c) => c.slug === current));
 	let busy = $state('');
 	let message = $state('');
 
@@ -48,26 +49,28 @@
 
 <div class="layout">
 	<div class="main">
-		<div>
-			<h1>Mandats</h1>
-			<p class="sub">
-				Source : crnata.fr{#if data.savedAt}, mis à jour le {data.savedAt}{/if}
-			</p>
-		</div>
-
-		<div class="tabs" aria-label="Disciplines">
-			{#each categories as c (c.slug)}
-				<button
-					type="button"
-					class="chip"
-					aria-pressed={c.slug === current}
-					onclick={() => (picked = c.slug)}
-				>
-					<span class="dot" style="background: {c.color}"></span>
-					{c.label}
-					<span class="count">{(data.events[c.slug] ?? []).length}</span>
-				</button>
-			{/each}
+		<div class="head">
+			<div>
+				<h1>Mandats</h1>
+				<p class="sub">
+					Source : crnata.fr{#if data.savedAt}, mis à jour le {data.savedAt}{/if}
+				</p>
+			</div>
+			<div class="picker">
+				<label for="discipline">Discipline</label>
+				<div class="select">
+					<span class="dot" style="background: {currentCategory?.color}" aria-hidden="true"></span>
+					<select
+						id="discipline"
+						value={current}
+						onchange={(e) => (picked = e.currentTarget.value)}
+					>
+						{#each categories as c (c.slug)}
+							<option value={c.slug}>{c.label} ({(data.events[c.slug] ?? []).length})</option>
+						{/each}
+					</select>
+				</div>
+			</div>
 		</div>
 
 		<section class="box">
@@ -80,7 +83,7 @@
 						<tr>
 							<th scope="col">Dates</th>
 							<th scope="col">Lieu</th>
-							<th scope="col">Mandat</th>
+							<th scope="col" class="hide-sm">Mandat</th>
 							<th scope="col" class="right">Action</th>
 						</tr>
 					</thead>
@@ -89,10 +92,17 @@
 						{#each rows as e, i (i)}
 							<tr>
 								<td class="nowrap">{e.days ? `${e.days} ${e.month}` : e.rawDate}</td>
-								<td class="place">{e.dep ? `${e.city} (${e.dep})` : e.city}</td>
-								<td>
+								<td class="place">
 									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
-									<a href={e.href} target="_blank" rel="external noopener">Voir sur crnata.fr</a>
+									<a href={e.href} target="_blank" rel="external noopener"
+										>{e.dep ? `${e.city} (${e.dep})` : e.city}</a
+									>
+								</td>
+								<td class="hide-sm">
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
+									<a href={e.href} target="_blank" rel="external noopener" class="nowrap"
+										>Voir le mandat</a
+									>
 								</td>
 								<td class="right">
 									<button
@@ -119,16 +129,16 @@
 
 	<aside class="box runs">
 		<h2>Dernières vérifications</h2>
-		<p class="sub">Toutes les 6 h, historique de 48 h</p>
+		<p class="sub">Toutes les 6 h, 48 h d’historique.</p>
 		{#if data.runs.length}
 			<ol>
 				{#each data.runs as r (r.time)}
 					<li>
-						<span class="run-dot" class:ko={!r.ok}></span>
-						<div>
-							<div class="when">{r.when}</div>
-							<div class="text">{r.text}</div>
+						<div class="run-head">
+							<span class="when">{r.when}</span>
+							<span class="state" class:ko={!r.ok}>{r.ok ? 'OK' : 'Erreur'}</span>
 						</div>
+						<p class="text">{r.text}</p>
 					</li>
 				{/each}
 			</ol>
@@ -140,13 +150,12 @@
 
 <style>
 	.layout {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-start;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 20rem;
+		align-items: start;
 		gap: 1.5rem;
 	}
 	.main {
-		flex: 999 1 620px;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
@@ -167,38 +176,46 @@
 		font-size: 0.875rem;
 		color: var(--na-muted);
 	}
-	.tabs {
+	.head {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.75rem 1.5rem;
 	}
-	.chip {
-		display: inline-flex;
+	.picker label {
+		display: block;
+		margin: 0 0 0.375rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--na-muted);
+	}
+	.select {
+		position: relative;
+		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		width: auto;
+	}
+	.select .dot {
+		position: absolute;
+		left: 0.875rem;
+		pointer-events: none;
+	}
+	.select select {
+		min-width: 15rem;
 		min-height: 2.75rem;
 		margin: 0;
-		padding: 0 0.875rem;
+		padding: 0 2.5rem 0 2rem;
 		border: 1px solid var(--na-border-strong);
 		border-radius: 10px;
-		background: #fff;
+		background-color: #fff;
 		color: var(--na-ink);
-		font-size: 0.875rem;
+		font-size: 0.9375rem;
 		font-weight: 600;
-	}
-	.chip[aria-pressed='true'] {
-		border-color: var(--na-ink);
-		background: var(--na-ink);
-		color: #fff;
 	}
 	.dot {
 		width: 9px;
 		height: 9px;
 		border-radius: 50%;
-	}
-	.count {
-		opacity: 0.7;
 	}
 	.box {
 		margin: 0;
@@ -251,6 +268,13 @@
 	.place {
 		font-weight: 600;
 	}
+	.place a {
+		color: var(--na-ink);
+		text-decoration: none;
+	}
+	.place a:hover {
+		text-decoration: underline;
+	}
 	td a {
 		color: var(--na-teal);
 	}
@@ -282,49 +306,53 @@
 		color: var(--na-muted);
 	}
 	.runs {
-		flex: 1 1 300px;
 		min-width: 0;
-		padding: 1.25rem;
+		padding: 1.25rem 1.25rem 0.5rem;
 	}
 	h2 {
 		margin: 0 0 0.25rem;
 		font-family: var(--na-font-title);
-		font-size: 1.25rem;
+		font-size: 1.125rem;
 		font-weight: 600;
 	}
 	.runs .sub {
-		margin-bottom: 1rem;
+		margin-bottom: 0.75rem;
 		font-size: 0.8125rem;
 	}
 	ol {
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.875rem;
 	}
 	li {
 		list-style: none;
-		display: flex;
-		gap: 0.75rem;
 		margin: 0;
+		padding: 0.75rem 0;
+		border-top: 1px solid #eef2f1;
 	}
-	.run-dot {
-		flex: 0 0 10px;
-		width: 10px;
-		height: 10px;
-		margin-top: 0.3rem;
-		border-radius: 50%;
-		background: #2f8f5b;
-	}
-	.run-dot.ko {
-		background: #c9472a;
+	.run-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
 	}
 	.when {
 		font-size: 0.875rem;
 		font-weight: 600;
 	}
+	.state {
+		padding: 0.0625rem 0.5rem;
+		border-radius: 999px;
+		background: #e2f2e8;
+		color: #1f5e40;
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+	.state.ko {
+		background: #fbe9e4;
+		color: #8a2a12;
+	}
 	.text {
+		margin: 0.25rem 0 0;
 		font-size: 0.8125rem;
 		line-height: 1.45;
 		color: var(--na-muted);
@@ -334,9 +362,25 @@
 		font-size: 0.875rem;
 		color: var(--na-muted);
 	}
+	@media (max-width: 1000px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
 	@media (max-width: 720px) {
 		h1 {
 			font-size: 1.5rem;
+		}
+		.picker,
+		.select select {
+			width: 100%;
+		}
+		/* Sur mobile : dates, lieu et action ; le lieu mène au mandat. */
+		table {
+			min-width: 0;
+		}
+		.hide-sm {
+			display: none;
 		}
 	}
 </style>
