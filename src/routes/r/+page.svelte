@@ -33,6 +33,7 @@
 <main class="container">
 	<article class="redirect">
 		<p class="no-margin"><em>Redirection en cours...</em></p>
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- redirection externe -->
 		<small>Si rien ne se passe, <a href={to}>clique ici</a>.</small>
 	</article>
 </main>

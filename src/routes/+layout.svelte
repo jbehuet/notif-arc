@@ -1,4 +1,5 @@
 <script>
+	import { resolve } from '$app/paths';
 	import '$styles/main.scss';
 </script>
 
@@ -6,7 +7,7 @@
 	<nav>
 		<ul>
 			<li class="logo">
-				<a href="/" class="item-center"
+				<a href={resolve('/')} class="item-center"
 					><img src="/notif-arc-logo-512.png" width="68" /><strong>NotifArc</strong></a
 				>
 				<small>Ne manquez plus aucune compétition.</small>

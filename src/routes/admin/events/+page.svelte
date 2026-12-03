@@ -23,7 +23,7 @@
 	</header>
 
 	{#if data.status !== 401}
-		{#each CATEGORIES as category}
+		{#each CATEGORIES as category (category.slug)}
 			<h5>{category.emoji} {category.label} ({data.events[category.slug].length})</h5>
 			{#if !category.disabled}
 				<table>
@@ -35,8 +35,10 @@
 						</tr>
 					</thead>
 					<tbody>
-						{#each data.events[category.slug] as event}
+						<!-- clé = index : un même lien peut apparaître deux fois côté CRNATA -->
+						{#each data.events[category.slug] as event, i (i)}
 							<tr>
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
 								<td><a href={event.href} target="_blank">{event.title}</a></td>
 								<td>{event.date.substring(1).replace('- Toute la journée', '')}</td>
 								<td

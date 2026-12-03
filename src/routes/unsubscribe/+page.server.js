@@ -1,4 +1,3 @@
-import { USE_LOCAL_STORE } from '$env/static/private';
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 

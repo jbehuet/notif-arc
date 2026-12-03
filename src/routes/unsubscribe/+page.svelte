@@ -1,4 +1,5 @@
 <script>
+	import { resolve } from '$app/paths';
 	export let data;
 </script>
 
@@ -11,6 +12,6 @@
 		<p class={data.status}>
 			{data.message}
 		</p>
-		<a href="/" role="button" class="outline">Retour à l’accueil</a>
+		<a href={resolve('/')} role="button" class="outline">Retour à l’accueil</a>
 	</article>
 </main>

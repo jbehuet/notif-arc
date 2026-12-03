@@ -86,15 +86,17 @@
 		</p>
 		<footer>
 			<p><strong>Mandats disponibles</strong></p>
-			{#each CATEGORIES as category}
+			{#each CATEGORIES as category (category.slug)}
 				{#if !category.disabled}
 					<details>
 						<summary
 							>{category.emoji} {category.label} ({data.events[category.slug].length})</summary
 						>
 						<ul class="list">
-							{#each data.events[category.slug] as event}
+							<!-- clé = index : un même lien peut apparaître deux fois côté CRNATA -->
+							{#each data.events[category.slug] as event, i (i)}
 								<li>
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
 									<a href={event.href} target="_blank">{event.title}</a>
 									{event.date.replace('- Toute la journée', '')}
 								</li>

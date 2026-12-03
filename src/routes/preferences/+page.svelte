@@ -1,4 +1,5 @@
 <script>
+	import { resolve } from '$app/paths';
 	import CategorySelector from '$lib/components/categorySelector.svelte';
 	// variable locale bindable
 	let categorieSelected = [];
@@ -8,8 +9,7 @@
 		categorieSelected = [...(data.user.categories ?? [])];
 	}
 
-	let email = '',
-		message = '',
+	let message = '',
 		ok = false,
 		honey = '';
 	async function submit(e) {
@@ -38,9 +38,6 @@
 			message = result.message;
 		} else {
 			message = 'Une erreur est survenue. Veuillez réessayer plus tard.';
-		}
-		if (ok) {
-			email = '';
 		}
 	}
 </script>
@@ -76,7 +73,7 @@
 				{#if !data.message}
 					<button>Mémoriser mes préférences</button>
 				{/if}
-				<a href="/" role="button" class="outline cancel">Retour à l'accueil</a>
+				<a href={resolve('/')} role="button" class="outline cancel">Retour à l'accueil</a>
 			</div>
 		</form>
 	</article>

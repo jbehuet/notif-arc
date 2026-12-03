@@ -14,7 +14,7 @@
 	</header>
 
 	<div class="grid cards">
-		{#each CATEGORIES as c}
+		{#each CATEGORIES as c (c.slug)}
 			<!-- Le label rend toute la carte cliquable -->
 			<label class={'mandate-card ' + (c.disabled ? 'disabled' : '')}>
 				<!-- Le name[] permet un tableau au POST -->

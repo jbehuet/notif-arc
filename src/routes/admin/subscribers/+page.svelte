@@ -63,7 +63,7 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each data.subscribers as s}
+				{#each data.subscribers as s (s.email)}
 					<tr>
 						<td><code>{s.email}</code></td>
 						<td>{s.categories.join(', ')}</td>

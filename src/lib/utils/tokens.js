@@ -11,7 +11,9 @@ export function verifyToken(token, secret) {
 		const [action, email, sig] = decoded.split(':');
 		const check = crypto.createHmac('sha256', secret).update(`${action}:${email}`).digest('hex');
 		if (crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(check))) return { action, email };
-	} catch {}
+	} catch {
+		// token mal formé : on considère qu'il est invalide
+	}
 	return null;
 }
 

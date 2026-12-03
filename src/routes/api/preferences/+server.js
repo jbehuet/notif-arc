@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 
-export const POST = async ({ request, url }) => {
+export const POST = async ({ request }) => {
 	const body = await request.json().catch(() => ({}));
 	const clean = String(body.email || '')
 		.trim()

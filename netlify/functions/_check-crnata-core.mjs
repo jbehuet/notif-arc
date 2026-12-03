@@ -109,7 +109,7 @@ export async function runCheck({ dryRun = false }) {
 	}
 
 	let changedCategories = Object.entries(newEventsByCategories)
-		.filter(([_, evts]) => evts.length > 0)
+		.filter(([, evts]) => evts.length > 0)
 		.map(([cat]) => cat);
 
 	if (dryRun) {
