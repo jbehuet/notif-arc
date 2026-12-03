@@ -30,7 +30,8 @@ export class SubscribersStore {
 
 	// --- internes ---
 	async read() {
-		return await this.store.get(this.key, { type: 'json' });
+		// Store neuf (environnement de test) : liste vide.
+		return (await this.store.get(this.key, { type: 'json' })) ?? [];
 	}
 
 	async write(list) {

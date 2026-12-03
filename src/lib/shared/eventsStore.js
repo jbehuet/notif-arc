@@ -14,13 +14,14 @@ export class EventsStore {
 
 	async delete(category, url) {
 		const events = await this.read();
-		events[category] = [...events[category].filter((r) => r.href !== url)];
+		events[category] = [...(events[category] ?? []).filter((r) => r.href !== url)];
 		return this.write({ ...events });
 	}
 
 	// --- internes ---
 	async read() {
-		return await this.store.get(this.key, { type: 'json' });
+		// Store neuf (environnement de test) : aucun mandat.
+		return (await this.store.get(this.key, { type: 'json' })) ?? {};
 	}
 
 	async write(list) {

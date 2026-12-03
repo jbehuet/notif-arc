@@ -1,7 +1,15 @@
 <script>
 	import { resolve } from '$app/paths';
 	import '$styles/main.scss';
+	export let data;
 </script>
+
+{#if !data.runtime.isProduction}
+	<div class="env-banner" role="note">
+		Environnement de test ({data.runtime.context}) — données : <code>{data.runtime.storeName}</code>
+		· emails écrits dans les logs, non envoyés
+	</div>
+{/if}
 
 <header class="container">
 	<nav>

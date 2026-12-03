@@ -13,7 +13,7 @@ export const load = async ({ url }) => {
 	let content = await eventsStore.get();
 	return {
 		events: content,
-		savedAt: content.savedAt,
+		savedAt: content.savedAt ?? null,
 		token
 	};
 };

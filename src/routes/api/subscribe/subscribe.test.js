@@ -50,6 +50,13 @@ describe('POST /api/subscribe', () => {
 		expect(subscribers()).toEqual([]);
 	});
 
+	it('fonctionne sur un store neuf (environnement de test vide)', async () => {
+		reset({});
+		const res = await call({ email: 'a@b.fr', categories: ['tir18m'] });
+		expect(res.status).toBe(200);
+		expect(subscribers()).toHaveLength(1);
+	});
+
 	it('ignore silencieusement les robots (champ piège rempli)', async () => {
 		const res = await call({ email: 'a@b.fr', categories: ['tir18m'], honey: 'spam' });
 		expect(res.status).toBe(200);
