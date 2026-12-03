@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Valeurs factices : le build exige les variables de $env/static/private,
+      # mais aucun secret de production n'est exposé à la CI.
+      - run: npm run build
+        env:
+          NETLIFY_SITE_ID: ci
+          NETLIFY_AUTH_TOKEN: ci
+          RESEND_API_KEY: ci
+          RESEND_FROM: ci@example.com
+          SECRET_KEY: ci
+          APP_BASE_URL: http://localhost
+          ADMIN_TOKEN: ci
+          USE_LOCAL_STORE: 'false'
+
+  lint:
+    name: Lint (non bloquant)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Le dépôt contient encore des erreurs de lint historiques.
+    # À rendre bloquant une fois le code reformaté et corrigé.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint

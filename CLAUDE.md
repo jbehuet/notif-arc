@@ -1,0 +1,56 @@
+# NotifArc — consignes pour Claude
+
+NotifArc envoie un email aux archers quand un nouveau mandat de compétition est publié sur [crnata.fr](https://www.crnata.fr) (ligue Nouvelle-Aquitaine).
+
+**Le site est en production avec de vrais abonnés.** Toute modification doit préserver leurs inscriptions, leurs préférences et la réception des alertes.
+
+## Règles impératives
+
+- Ne jamais pousser sur `main` : Netlify déploie la production depuis `main`. Toujours travailler sur une branche et ouvrir une pull request.
+- Ne jamais lire, écrire ni supprimer de données dans le store Netlify Blobs de production (`notif-arc`), et ne jamais envoyer de vrai email via Resend.
+- Ne jamais ajouter de secret au dépôt (`.env*`, clés API, tokens).
+- Le format des données stockées (`subscribers.json`, `nouvelle_aquitaine_events.json`) est utilisé par la production : tout changement doit rester compatible avec les données existantes ou fournir une migration explicite, décrite dans la PR.
+- Ne pas modifier les URL publiques `/confirm`, `/unsubscribe`, `/preferences` et `/r` sans compatibilité : elles figurent dans des emails déjà envoyés.
+- Ne pas décrire de faille de sécurité en détail dans une issue, une PR ou un commit (dépôt public). Rester factuel et sobre.
+
+## Stack
+
+- SvelteKit 2 + Svelte 5 (syntaxes legacy et runes mélangées), JavaScript (pas de TypeScript), Pico CSS + SCSS.
+- Hébergement Netlify (`@sveltejs/adapter-netlify`), stockage Netlify Blobs, emails via l'API Resend.
+- Tâches planifiées Netlify (`netlify.toml`) : `check-crnata` toutes les 6 h, `clean-logs` chaque nuit.
+
+## Organisation du code
+
+- `netlify/functions/_check-crnata-core.mjs` : scraping CRNATA (cheerio), détection des nouveaux mandats, envoi des alertes par lots. `dryRun: true` n'envoie rien.
+- `src/lib/shared/` : catégories, stores (abonnés, événements, logs), gabarits d'email. Partagé entre les fonctions Netlify et SvelteKit.
+- `src/routes/api/` : inscription, préférences, administration (protégée par `ADMIN_TOKEN`).
+- `src/routes/{confirm,unsubscribe,preferences,r}` : pages ouvertes depuis les emails.
+- `src/routes/admin/` : back-office.
+
+## Commandes
+
+```bash
+npm ci
+npm run dev        # nécessite un .env.local (voir README) — attention : pointe sur le store configuré
+npm run lint       # prettier --check + eslint
+npm run format     # prettier --write
+```
+
+Le build a besoin des variables de `$env/static/private`. Sans accès aux secrets, utiliser des valeurs factices :
+
+```bash
+NETLIFY_SITE_ID=x NETLIFY_AUTH_TOKEN=x RESEND_API_KEY=x RESEND_FROM=x SECRET_KEY=x \
+APP_BASE_URL=http://localhost ADMIN_TOKEN=x USE_LOCAL_STORE=x npm run build
+```
+
+## Avant d'ouvrir une PR
+
+1. Le build passe (commande ci-dessus).
+2. `npm run lint` ne signale pas de nouvelle erreur dans les fichiers modifiés. Le dépôt a encore des erreurs de lint historiques : ne pas reformater des fichiers sans rapport avec la tâche.
+3. La description de la PR indique l'impact pour les abonnés existants (aucun, migration, comportement modifié) et comment la tester.
+
+## Conventions
+
+- Textes de l'interface et des emails en français, vouvoiement.
+- Messages de commit courts, en français ou en anglais, à l'impératif.
+- Préférer des changements petits et ciblés : une PR = un sujet.
