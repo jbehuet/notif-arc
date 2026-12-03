@@ -40,13 +40,13 @@ Le build a besoin des variables de `$env/static/private`. Sans accès aux secret
 
 ```bash
 NETLIFY_SITE_ID=x NETLIFY_AUTH_TOKEN=x RESEND_API_KEY=x RESEND_FROM=x SECRET_KEY=x \
-APP_BASE_URL=http://localhost ADMIN_TOKEN=x USE_LOCAL_STORE=x npm run build
+APP_BASE_URL=http://localhost ADMIN_TOKEN=x npm run build
 ```
 
 ## Avant d'ouvrir une PR
 
 1. Le build passe (commande ci-dessus).
-2. `npm run lint` ne signale pas de nouvelle erreur dans les fichiers modifiés. Le dépôt a encore des erreurs de lint historiques : ne pas reformater des fichiers sans rapport avec la tâche.
+2. `npm run lint` passe (vérifié en CI, bloquant). Lancer `npm run format` avant de commiter si besoin, sans toucher aux fichiers sans rapport avec la tâche.
 3. La description de la PR indique l'impact pour les abonnés existants (aucun, migration, comportement modifié) et comment la tester.
 
 ## Conventions

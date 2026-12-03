@@ -1,5 +1,5 @@
-export const emailHeader = ()=>{
-    return `
+export const emailHeader = () => {
+	return `
     <header>
       <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0;padding:0;">
         <tr>
@@ -27,12 +27,11 @@ export const emailHeader = ()=>{
         </tr>
       </table>
     </header>
-    `
-}
+    `;
+};
 
-
-export const emailFooter = (token)=> {
-    return `
+export const emailFooter = (token) => {
+	return `
         <footer style="font-size:0.8rem;color:#666;">
           <p style="margin:0 0 0.25rem;">
           Cet outil évolue en continu, vos remarques sont précieuses.<br />
@@ -48,6 +47,5 @@ export const emailFooter = (token)=> {
             <a href="https://www.notif-arc.fr/preferences?t=${token}" style="color:#3a9092;text-decoration:underline;">Gérer mes préférences</a>
           </p>
         </footer>
-    `
-}
-
+    `;
+};

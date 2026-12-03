@@ -50,6 +50,7 @@ Le projet peut être déployé sur [Netlify](https://www.netlify.com/): [notif-a
 - [PicoCSS](https://picocss.com/)
 
 ## 🧩 API Externes
+
 - [Resend](https://resend.com)
 
 ---
