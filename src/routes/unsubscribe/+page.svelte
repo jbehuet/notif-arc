@@ -7,7 +7,7 @@
 	$: result = form ?? data;
 </script>
 
-<main class="container">
+<div>
 	<article>
 		<header>
 			<strong>Se désinscrire</strong>
@@ -30,4 +30,4 @@
 			<a href={resolve('/')} role="button" class="outline">Retour à l’accueil</a>
 		{/if}
 	</article>
-</main>
+</div>

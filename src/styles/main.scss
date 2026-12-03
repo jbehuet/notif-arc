@@ -3,45 +3,52 @@
 @use 'responsive';
 
 :root {
-	--font-family: 'Outfit', sans-serif;
-	--pico-primary-hover: #2f7375 !important;
-	--pico-primary: #3a9092 !important;
+	/* Palette NotifArc */
+	--na-ink: #12232b;
+	--na-text-2: #3d4f56;
+	--na-muted: #5a6b71;
+	--na-teal: #2b6f71;
+	--na-teal-dark: #1c4f51;
+	--na-bg: #f5f7f6;
+	--na-border: #e2e8e6;
+	--na-border-strong: #cbd5d2;
+	--na-font-title: 'Outfit', system-ui, sans-serif;
+
+	--pico-font-family: 'Inter', system-ui, sans-serif;
+	--pico-primary: #2b6f71 !important;
+	--pico-primary-hover: #1c4f51 !important;
+	--pico-primary-background: #2b6f71 !important;
+	--pico-primary-hover-background: #1c4f51 !important;
+	--pico-primary-border: #2b6f71 !important;
+	--pico-primary-hover-border: #1c4f51 !important;
+	--pico-primary-underline: rgba(43, 111, 113, 0.5) !important;
 	--pico-secondary: #56c69d !important;
-	--pico-primary-background: #3a9092 !important;
-	--pico-primary-hover-background: #2f7375 !important;
 	--pico-secondary-background: #56c69d !important;
-	--pico-accordion-active-summary-color: #3a9092 !important;
+	--pico-accordion-active-summary-color: #2b6f71 !important;
+}
+
+body {
+	background: var(--na-bg);
+	color: var(--na-ink);
+}
+
+.site {
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+}
+
+.site > main.container {
+	padding-top: 2rem;
+	padding-bottom: 3rem;
 }
 
 .success {
-	color: #56c69d;
+	color: #1f5e40;
 }
 
 .error {
-	color: #e35252;
-}
-
-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-
-	a,
-	a:visited {
-		font-size: 2rem;
-		text-decoration: none;
-		color: #3a9092;
-	}
-
-	.logo {
-		a {
-			padding-bottom: 0;
-		}
-		small {
-			padding-left: 15px;
-			color: var(--pico-muted-color);
-		}
-	}
+	color: #a8361b;
 }
 
 .list {

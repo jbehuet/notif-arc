@@ -9,6 +9,8 @@ export const CRNATA_URLS = {
 export const CATEGORIES = [
 	{
 		slug: 'tir18m',
+		color: '#2B6F71',
+		bg: '#E3EFEE',
 		label: 'Tir à 18m',
 		subtitle: 'Compétitions en salle',
 		emoji: '🎯',
@@ -16,6 +18,8 @@ export const CATEGORIES = [
 	},
 	{
 		slug: 'tae_50_70',
+		color: '#8A5508',
+		bg: '#FBEFD9',
 		label: 'Tir extérieur',
 		subtitle: '50/70m plein air',
 		emoji: '☀️',
@@ -23,6 +27,8 @@ export const CATEGORIES = [
 	},
 	{
 		slug: 'campagne',
+		color: '#3E7A3A',
+		bg: '#E5F1E3',
 		label: 'Tir campagne',
 		subtitle: 'Tir en campagne',
 		emoji: '🌲',
@@ -30,12 +36,22 @@ export const CATEGORIES = [
 	},
 	{
 		slug: 'nature',
+		color: '#7A5634',
+		bg: '#F1E9E0',
 		label: 'Nature',
 		subtitle: 'Parcours nature plein air',
 		emoji: '🦌',
 		disabled: false
 	},
-	{ slug: 'tir3d', label: 'Tir 3D', subtitle: 'Parcours 3D', emoji: '🦉', disabled: false }
+	{
+		slug: 'tir3d',
+		color: '#5B4E9A',
+		bg: '#ECE9F7',
+		label: 'Tir 3D',
+		subtitle: 'Parcours 3D',
+		emoji: '🦉',
+		disabled: false
+	}
 ];
 
 const VALID_SLUGS = new Set(CATEGORIES.map((c) => c.slug));

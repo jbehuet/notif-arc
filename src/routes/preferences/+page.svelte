@@ -42,7 +42,7 @@
 	}
 </script>
 
-<main class="container">
+<div>
 	<article>
 		<header>
 			<strong>Gérer mes préférences</strong>
@@ -77,4 +77,4 @@
 			</div>
 		</form>
 	</article>
-</main>
+</div>
