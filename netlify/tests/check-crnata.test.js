@@ -45,6 +45,9 @@ describe('tâche planifiée check-crnata', () => {
 
 		const recipients = state.batches.flat().map((m) => m.to);
 		expect(recipients).toEqual(['ok@b.fr']);
-		expect(state.batches.flat()[0].html).toContain(NEW_EVENT);
+		const mail = state.batches.flat()[0];
+		expect(mail.html).toContain(encodeURIComponent(NEW_EVENT));
+		expect(mail.subject).toBe('Nouveau mandat Tir à 18m : Nouveau (33)');
+		expect(mail.text).toContain(encodeURIComponent(NEW_EVENT));
 	});
 });

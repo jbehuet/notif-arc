@@ -2,11 +2,11 @@ import { verifyToken, newManageToken } from '$lib/utils/tokens.js';
 import { mailer } from '$lib/server/mailer.js';
 import { siteUrl } from '$lib/server/config.js';
 import { Bucket } from '$lib/utils/bucket.js';
-import { emailFooter, emailHeader } from '$lib/shared/email';
+import { welcomeEmail } from '$lib/shared/emailTemplates.js';
 import { RESEND_FROM, SECRET_KEY } from '$env/static/private';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { EventsStore } from '$lib/shared/eventsStore.js';
-import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
+import { sanitizeCategories } from '$lib/shared/categories.js';
 
 export const load = async ({ url }) => {
 	const v = verifyToken(url.searchParams.get('token') || '', SECRET_KEY);
@@ -51,31 +51,20 @@ export const load = async ({ url }) => {
 	);
 	const base = siteUrl(url);
 	if (subCategories.length > 0) {
-		// envoi mail avec les evenements existants
+		// Email de bienvenue avec les mandats déjà en ligne
 		await mailer.send({
 			from: RESEND_FROM,
 			to: [v.email],
-			subject: 'NotifArc — Mandats',
 			headers: {
 				'List-Unsubscribe': `<${base}/unsubscribe?t=${token}>`,
 				'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
 			},
-			html: `
-            ${emailHeader()}
-            ${subCategories
-							.map((slug) => {
-								const category = CATEGORIES.find((c) => c.slug == slug);
-								return `<hr />
-                        <div><h3>Mandat ${category.emoji + ' ' + category.label}</h3></div>
-                        <h4>Déjà connus :</h4>
-                        <ul>${content[slug].map((e) => `<li><a href="${base}/r?to=${e.href}">${e.title}</a> ${e.date}</li>`).join('')}</ul>
-                     `;
-							})
-							.join('')}
-            <p><small style="color:#666">mis à jour le ${content.savedAt}</small></p>
-            <hr/>
-            ${emailFooter(token, base)}
-            `
+			...welcomeEmail({
+				baseUrl: base,
+				token,
+				categories: sanitizeCategories(subscriber.categories),
+				events: content
+			})
 		});
 	}
 
