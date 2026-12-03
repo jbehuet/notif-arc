@@ -1,0 +1,25 @@
+import { json } from '@sveltejs/kit';
+import { Bucket } from '$lib/utils/bucket.js';
+import { SubscribersStore } from '$lib/shared/subscribersStore.js';
+import { activityId, clickKey, isActivityId } from '$lib/shared/activity.js';
+import { sanitizeCategories } from '$lib/shared/categories.js';
+
+// Enregistre un clic sur un lien d'email (appelé par la page /r juste avant la redirection).
+// Réponse toujours 204 : rien n'indique si l'identifiant correspond à un abonné.
+export const POST = async ({ request }) => {
+	const body = await request.json().catch(() => ({}));
+	const id = String(body?.a ?? '');
+	if (!isActivityId(id)) return new Response(null, { status: 204 });
+
+	const store = Bucket();
+	const subscribers = await new SubscribersStore(store).list();
+	const known = subscribers.some((s) => s.token && activityId(s.token) === id);
+	if (known) {
+		const [category] = sanitizeCategories([String(body?.c ?? '')]);
+		await store.set(clickKey(Date.now(), id, category), '1');
+	}
+	return new Response(null, { status: 204 });
+};
+
+// Pas de lecture publique.
+export const GET = () => json({ message: 'Méthode non autorisée' }, { status: 405 });

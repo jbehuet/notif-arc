@@ -6,7 +6,8 @@
 
 	const links = [
 		{ href: '/admin/subscribers', label: 'Abonnés' },
-		{ href: '/admin/events', label: 'Mandats' }
+		{ href: '/admin/events', label: 'Mandats' },
+		{ href: '/admin/activity', label: 'Activité' }
 	];
 </script>
 
@@ -48,6 +49,7 @@
 <style>
 	.admin {
 		flex: 1;
+		min-height: 100vh;
 		background: var(--na-bg);
 		color: var(--na-ink);
 	}

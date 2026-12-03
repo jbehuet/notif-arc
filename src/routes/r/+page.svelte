@@ -13,6 +13,28 @@
 		to = safeRedirectTarget(params.get('to')) ?? '/';
 		event = params.get('event') ?? 'email_click';
 
+		// Activité de l'abonné (lien d'email avec identifiant « a ») : voir src/lib/shared/activity.js.
+		const a = params.get('a');
+		if (a && /^[0-9a-f]{16}$/.test(a)) {
+			const body = JSON.stringify({ a, c: params.get('c') ?? '' });
+			try {
+				const sent = navigator.sendBeacon?.(
+					'/api/activity',
+					new Blob([body], { type: 'application/json' })
+				);
+				if (!sent) {
+					fetch('/api/activity', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body,
+						keepalive: true
+					}).catch(() => {});
+				}
+			} catch {
+				// l'enregistrement du clic ne doit jamais bloquer la redirection
+			}
+		}
+
 		if (typeof window.umami !== 'undefined') {
 			try {
 				window.umami.track(event);
@@ -30,6 +52,8 @@
 <svelte:head>
 	<title>Redirection - NotifArc</title>
 	<meta name="robots" content="noindex" />
+	<!-- Le site de destination ne reçoit pas les paramètres du lien (identifiant d'activité). -->
+	<meta name="referrer" content="origin" />
 </svelte:head>
 
 <Panel title="Redirection en cours…">

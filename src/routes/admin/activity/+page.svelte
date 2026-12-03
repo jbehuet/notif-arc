@@ -1,0 +1,181 @@
+<script>
+	import BarChart from '$lib/components/admin/BarChart.svelte';
+
+	let { data } = $props();
+
+	const pct = (n) => (data.active.confirmed ? Math.round((n / data.active.confirmed) * 100) : 0);
+	const tiles = $derived([
+		{ label: 'Actifs sur 30 jours', value: data.active.d30 },
+		{ label: 'Actifs sur 90 jours', value: data.active.d90 }
+	]);
+</script>
+
+<svelte:head>
+	<title>Activité - Admin NotifArc</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<div class="page">
+	<div>
+		<h1>Activité du site</h1>
+		<p class="sub">
+			{data.trackingSince
+				? `Clics sur les liens des emails, suivis depuis le ${data.trackingSince}.`
+				: 'Aucun clic enregistré pour l’instant : le suivi commence avec les prochains emails.'}
+		</p>
+	</div>
+
+	<section class="box">
+		<h2>Abonnés actifs</h2>
+		<p class="sub">Abonnés confirmés ayant cliqué sur au moins un mandat dans la période.</p>
+		<div class="tiles">
+			{#each tiles as t (t.label)}
+				<div class="tile">
+					<div class="tile-label">{t.label}</div>
+					<div class="tile-value">{pct(t.value)} %</div>
+					<div class="meter" aria-hidden="true">
+						<span style="width: {pct(t.value)}%"></span>
+					</div>
+					<div class="tile-sub">{t.value} sur {data.active.confirmed} confirmés</div>
+				</div>
+			{/each}
+			<div class="tile">
+				<div class="tile-label">Inactifs</div>
+				<div class="tile-value">{data.active.inactive}</div>
+				<div class="tile-sub">
+					Sans clic depuis {data.inactiveDays} jours (comptés à partir du début du suivi).
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<div class="grid">
+		<section class="box">
+			<h2>Clics par semaine</h2>
+			<p class="sub">12 dernières semaines, {data.weeksTotal} clics.</p>
+			<BarChart items={data.weeks} title="Clics par semaine" unit="clics" />
+			<ul class="cats">
+				{#each data.clicksByCategory as c (c.slug)}
+					<li>
+						<span class="dot" style="background: {c.color}"></span>
+						<span>{c.label}</span>
+						<strong>{c.count}</strong>
+					</li>
+				{/each}
+			</ul>
+		</section>
+
+		<section class="box">
+			<h2>Inscriptions par mois</h2>
+			<p class="sub">Inscriptions confirmées, 12 derniers mois, {data.monthsTotal} au total.</p>
+			<BarChart items={data.months} title="Inscriptions confirmées par mois" unit="inscriptions" />
+		</section>
+	</div>
+</div>
+
+<style>
+	.page {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+	}
+	h1,
+	h2 {
+		color: var(--na-ink);
+	}
+	h1 {
+		margin: 0 0 0.25rem;
+		font-family: var(--na-font-title);
+		font-size: 2rem;
+		font-weight: 700;
+	}
+	h2 {
+		margin: 0 0 0.25rem;
+		font-family: var(--na-font-title);
+		font-size: 1.25rem;
+		font-weight: 600;
+	}
+	.sub {
+		margin: 0 0 1rem;
+		font-size: 0.875rem;
+		color: var(--na-muted);
+	}
+	.box {
+		margin: 0;
+		padding: 1.25rem;
+		border: 1px solid var(--na-border);
+		border-radius: 16px;
+		background: #fff;
+	}
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+		gap: 1rem;
+	}
+	.tile {
+		padding: 1rem 1.125rem;
+		border: 1px solid var(--na-border);
+		border-radius: 14px;
+	}
+	.tile-label {
+		font-size: 0.875rem;
+		color: var(--na-muted);
+	}
+	.tile-value {
+		margin: 0.25rem 0 0.5rem;
+		font-family: var(--na-font-title);
+		font-size: 2rem;
+		font-weight: 700;
+	}
+	.meter {
+		height: 6px;
+		border-radius: 3px;
+		background: #eef2f1;
+		overflow: hidden;
+	}
+	.meter span {
+		display: block;
+		height: 100%;
+		border-radius: 3px;
+		background: var(--na-teal);
+	}
+	.tile-sub {
+		margin-top: 0.5rem;
+		font-size: 0.8125rem;
+		color: var(--na-muted);
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+		gap: 1.5rem;
+	}
+	.cats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		margin: 1rem 0 0;
+		padding: 0;
+		font-size: 0.8125rem;
+		color: var(--na-text-2);
+	}
+	.cats li {
+		list-style: none;
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		margin: 0;
+	}
+	.dot {
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+	}
+	@media (max-width: 720px) {
+		h1 {
+			font-size: 1.5rem;
+		}
+		.grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

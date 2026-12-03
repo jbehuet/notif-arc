@@ -14,7 +14,8 @@
 		['all', 'Tous'],
 		['confirmed', 'Confirmés'],
 		['pending', 'En attente'],
-		['unsubscribed', 'Désinscrits']
+		['unsubscribed', 'Désinscrits'],
+		['inactive', `Inactifs (${data.tracking.inactiveDays} j)`]
 	];
 	const cat = (slug) => CATEGORIES.find((c) => c.slug === slug);
 
@@ -26,7 +27,7 @@
 	const rows = $derived(
 		data.subscribers.filter(
 			(s) =>
-				(filter === 'all' || s.status === filter) &&
+				(filter === 'all' || s.status === filter || (filter === 'inactive' && s.inactive)) &&
 				(!q.trim() || s.email.includes(q.trim().toLowerCase()))
 		)
 	);
@@ -80,7 +81,12 @@
 	<div class="title">
 		<div>
 			<h1>Abonnés</h1>
-			<p>Ligue Nouvelle-Aquitaine</p>
+			<p>
+				Ligue Nouvelle-Aquitaine.
+				{data.tracking.since
+					? `Clics suivis depuis le ${data.tracking.since}.`
+					: 'Aucun clic enregistré pour l’instant.'}
+			</p>
 		</div>
 		<LastRun run={data.lastRun} />
 	</div>
@@ -122,6 +128,7 @@
 						<th scope="col" class="hide-sm">Disciplines</th>
 						<th scope="col">Statut</th>
 						<th scope="col" class="hide-sm">Inscription</th>
+						<th scope="col" class="hide-sm">Dernier clic</th>
 						<th scope="col" class="right">Action</th>
 					</tr>
 				</thead>
@@ -142,6 +149,10 @@
 								<span class="status status-{s.status}">{st?.label ?? s.status}</span>
 							</td>
 							<td class="muted hide-sm">{s.date}</td>
+							<td class="hide-sm nowrap" class:muted={!s.inactive}>
+								{#if s.inactive}<span class="inactive">Inactif</span>{/if}
+								{s.lastClick}
+							</td>
 							<td class="right">
 								{#if st}
 									<button
@@ -281,7 +292,7 @@
 	}
 	table {
 		width: 100%;
-		min-width: 760px;
+		min-width: 860px;
 		margin: 0;
 		border-collapse: collapse;
 		font-size: 0.875rem;
@@ -317,6 +328,19 @@
 	}
 	.muted {
 		color: var(--na-muted);
+	}
+	.nowrap {
+		white-space: nowrap;
+	}
+	.inactive {
+		display: inline-flex;
+		margin-right: 0.375rem;
+		padding: 0.125rem 0.5rem;
+		border-radius: 999px;
+		background: #fbe9e4;
+		color: #8a2a12;
+		font-size: 0.75rem;
+		font-weight: 600;
 	}
 	.pills {
 		display: flex;

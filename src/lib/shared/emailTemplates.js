@@ -7,6 +7,7 @@
 import { CATEGORIES, sanitizeCategories } from './categories.js';
 import { formatEvents } from './eventFormat.js';
 import { LEAGUES } from './leagues.js';
+import { activityId } from './activity.js';
 
 const C = {
 	ink: '#12232B',
@@ -37,8 +38,19 @@ export function escapeHtml(value) {
 
 const categoryOf = (slug) => CATEGORIES.find((c) => c.slug === slug);
 
-/** Lien de redirection suivi (/r) vers la page du mandat. */
-export const mandateLink = (baseUrl, href) => `${baseUrl}/r?to=${encodeURIComponent(href)}`;
+/**
+ * Lien de redirection suivi (/r) vers la page du mandat. Avec `track`, le lien porte
+ * l'identifiant d'activité de l'abonné et la discipline (voir activity.js).
+ * @param {string} baseUrl
+ * @param {string} href
+ * @param {{ id?: string, category?: string }} [track]
+ */
+export function mandateLink(baseUrl, href, track = {}) {
+	let url = `${baseUrl}/r?to=${encodeURIComponent(href)}`;
+	if (track.id) url += `&a=${track.id}`;
+	if (track.id && track.category) url += `&c=${encodeURIComponent(track.category)}`;
+	return url;
+}
 
 const plural = (n, one, many) => (n > 1 ? many : one);
 
@@ -73,7 +85,7 @@ function categoryTitle(category) {
 }
 
 /** Carte d'un nouveau mandat : bloc date, lieu, bouton. */
-function mandateCard(baseUrl, e) {
+function mandateCard(baseUrl, e, track) {
 	const date = e.days
 		? `<div style="font-family:${TITLE_FONT};font-size:17px;font-weight:700;color:${C.ink};line-height:1.2;">${escapeHtml(e.days)}</div>
 <div style="font-family:${FONT};font-size:12px;font-weight:600;color:${C.teal};text-transform:uppercase;">${escapeHtml(e.month)}</div>`
@@ -82,17 +94,17 @@ function mandateCard(baseUrl, e) {
 <td width="68" valign="middle" style="width:68px;padding:12px 0 12px 12px;">
 <table role="presentation" width="68" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" bgcolor="${C.dateBg}" style="padding:8px 4px;border-radius:10px;">${date}</td></tr></table>
 </td>
-<td valign="middle" style="padding:12px 14px;font-family:${FONT};font-size:16px;font-weight:600;color:${C.ink};"><a href="${escapeHtml(mandateLink(baseUrl, e.href))}" style="color:${C.ink};text-decoration:none;">${escapeHtml(placeLabel(e))}</a></td>
+<td valign="middle" style="padding:12px 14px;font-family:${FONT};font-size:16px;font-weight:600;color:${C.ink};"><a href="${escapeHtml(mandateLink(baseUrl, e.href, track))}" style="color:${C.ink};text-decoration:none;">${escapeHtml(placeLabel(e))}</a></td>
 <td align="right" valign="middle" style="padding:12px 12px 12px 0;white-space:nowrap;">
-<a href="${escapeHtml(mandateLink(baseUrl, e.href))}" style="display:inline-block;padding:9px 14px;border-radius:9px;background:${C.teal};font-family:${FONT};font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;">Voir</a>
+<a href="${escapeHtml(mandateLink(baseUrl, e.href, track))}" style="display:inline-block;padding:9px 14px;border-radius:9px;background:${C.teal};font-family:${FONT};font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;">Voir</a>
 </td></tr></table>`;
 }
 
 /** Ligne compacte d'un mandat déjà en ligne (email de bienvenue). */
-function mandateLine(baseUrl, e) {
+function mandateLine(baseUrl, e, track) {
 	return `<tr>
 <td width="96" valign="top" style="width:96px;padding:7px 0;border-top:1px solid ${C.border};font-family:${FONT};font-size:14px;color:${C.muted};white-space:nowrap;">${escapeHtml(dateLabel(e))}</td>
-<td valign="top" style="padding:7px 0;border-top:1px solid ${C.border};font-family:${FONT};font-size:15px;"><a href="${escapeHtml(mandateLink(baseUrl, e.href))}" style="color:${C.teal};font-weight:600;text-decoration:none;">${escapeHtml(placeLabel(e))}</a></td>
+<td valign="top" style="padding:7px 0;border-top:1px solid ${C.border};font-family:${FONT};font-size:15px;"><a href="${escapeHtml(mandateLink(baseUrl, e.href, track))}" style="color:${C.teal};font-weight:600;text-decoration:none;">${escapeHtml(placeLabel(e))}</a></td>
 </tr>`;
 }
 
@@ -209,6 +221,7 @@ ${paragraph('Si vous n’êtes pas à l’origine de cette demande, ignorez simp
  */
 export function welcomeEmail({ baseUrl, token, categories, events }) {
 	const slugs = sanitizeCategories(categories);
+	const id = activityId(token);
 	const sections = slugs
 		.map((slug) => ({ category: categoryOf(slug), list: formatEvents(events?.[slug]) }))
 		.filter((s) => s.category && s.list.length > 0);
@@ -225,7 +238,7 @@ ${paragraph(escapeHtml(intro), { margin: '0 0 24px' })}
 ${sections
 	.map(
 		(s) => `${categoryTitle(s.category)}
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;">${s.list.map((e) => mandateLine(baseUrl, e)).join('')}</table>`
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;">${s.list.map((e) => mandateLine(baseUrl, e, { id, category: s.category.slug })).join('')}</table>`
 	)
 	.join('\n')}`;
 
@@ -234,7 +247,7 @@ ${sections
 		intro,
 		...sections.map(
 			(s) =>
-				`${s.category.label}\n${s.list.map((e) => `- ${dateLabel(e)} ${placeLabel(e)} : ${mandateLink(baseUrl, e.href)}`).join('\n')}`
+				`${s.category.label}\n${s.list.map((e) => `- ${dateLabel(e)} ${placeLabel(e)} : ${mandateLink(baseUrl, e.href, { id, category: s.category.slug })}`).join('\n')}`
 		),
 		textFooter({ baseUrl, token, categories })
 	].join('\n\n');
@@ -280,6 +293,7 @@ export function alertSubject(sections) {
  * }} p `categories` : disciplines de l'abonné ; `changed` : celles à présenter.
  */
 export function alertEmail({ baseUrl, token, categories, changed, newEvents, knownEvents }) {
+	const id = activityId(token);
 	const sections = sanitizeCategories(changed)
 		.map((slug) => ({
 			category: categoryOf(slug),
@@ -304,7 +318,7 @@ ${paragraph(escapeHtml(intro), { margin: '0 0 24px' })}
 ${sections
 	.map(
 		(s) => `${categoryTitle(s.category)}
-${s.list.map((e) => mandateCard(baseUrl, e)).join('\n')}
+${s.list.map((e) => mandateCard(baseUrl, e, { id, category: s.category.slug })).join('\n')}
 ${s.known > 0 ? note(knownLine(s)) : '<div style="height:16px;line-height:16px;font-size:0;">&nbsp;</div>'}`
 	)
 	.join('\n')}`;
@@ -316,7 +330,8 @@ ${s.known > 0 ? note(knownLine(s)) : '<div style="height:16px;line-height:16px;f
 			[
 				s.category.label,
 				...s.list.map(
-					(e) => `- ${dateLabel(e)} ${placeLabel(e)} : ${mandateLink(baseUrl, e.href)}`
+					(e) =>
+						`- ${dateLabel(e)} ${placeLabel(e)} : ${mandateLink(baseUrl, e.href, { id, category: s.category.slug })}`
 				),
 				s.known > 0
 					? `${s.known} ${plural(s.known, 'autre mandat', 'autres mandats')} déjà en ligne : ${listUrl}`
