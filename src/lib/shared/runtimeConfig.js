@@ -30,3 +30,18 @@ export function resolveRuntimeConfig({ context, storeName, emailMode } = {}) {
 		emailMode: 'log'
 	};
 }
+
+export const PROD_DATA_PREVIEW_CONTEXT = 'preview-donnees-prod';
+
+/**
+ * Valeurs figées au build (vite.config.js). Une preview « /preview » (variable
+ * NOTIFARC_PREVIEW_STORE) n'est jamais considérée comme la production, quel que soit CONTEXT.
+ * @param {Record<string, string | undefined>} buildEnv
+ */
+export function buildTimeConfig(buildEnv) {
+	const previewStore = buildEnv.NOTIFARC_PREVIEW_STORE || '';
+	return {
+		context: previewStore ? PROD_DATA_PREVIEW_CONTEXT : buildEnv.CONTEXT || 'dev',
+		previewStore
+	};
+}

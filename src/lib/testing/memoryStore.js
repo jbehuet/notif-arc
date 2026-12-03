@@ -36,6 +36,15 @@ export function createMemoryStore(initial = {}) {
 			versions.set(key, (versions.get(key) ?? 0) + 1);
 			return { modified: true, etag: etagOf(key) };
 		},
+		async list() {
+			await tick();
+			return { blobs: [...data.keys()].map((key) => ({ key, etag: etagOf(key) })) };
+		},
+		async delete(key) {
+			await tick();
+			data.delete(key);
+			versions.delete(key);
+		},
 		read(key) {
 			return data.has(key) ? JSON.parse(data.get(key)) : null;
 		}

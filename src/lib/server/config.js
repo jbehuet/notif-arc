@@ -5,7 +5,8 @@ import { resolveRuntimeConfig } from '$lib/shared/runtimeConfig.js';
 // disponible à l'exécution, et une preview ne doit jamais se croire en production.
 export const config = resolveRuntimeConfig({
 	context: import.meta.env.NETLIFY_CONTEXT,
-	storeName: env.BLOBS_STORE_NAME,
+	// Preview « /preview » : store de la copie, figé au build.
+	storeName: import.meta.env.NOTIFARC_PREVIEW_STORE || env.BLOBS_STORE_NAME,
 	emailMode: env.EMAIL_MODE
 });
 

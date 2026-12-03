@@ -6,8 +6,15 @@
 
 {#if !data.runtime.isProduction}
 	<div class="env-banner" role="note">
-		Environnement de test ({data.runtime.context}) — données : <code>{data.runtime.storeName}</code>
-		· emails écrits dans les logs, non envoyés
+		{#if data.runtime.context === 'preview-donnees-prod'}
+			Preview avec une <strong>copie</strong> des données de production (<code
+				>{data.runtime.storeName}</code
+			>) · la production n’est pas modifiée · emails écrits dans les logs, non envoyés
+		{:else}
+			Environnement de test ({data.runtime.context}) — données :
+			<code>{data.runtime.storeName}</code>
+			· emails écrits dans les logs, non envoyés
+		{/if}
 	</div>
 {/if}
 
