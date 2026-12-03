@@ -1,83 +1,413 @@
 <script>
-	export let data;
+	import { invalidateAll } from '$app/navigation';
+	import { CATEGORIES } from '$lib/shared/categories.js';
+	import LastRun from '$lib/components/admin/LastRun.svelte';
 
-	async function handleRelance(email) {
-		const res = await fetch('/api/subscribers', {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: email, status: 'pending' })
-		});
-		const result = await res.json();
-		if (result.status === 200) window.location.reload();
-	}
+	let { data } = $props();
 
-	async function handleUnsubscribe(email) {
-		const res = await fetch('/api/subscribers', {
-			method: 'PUT',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: email, status: 'unsubscribed' })
-		});
-		const result = await res.json();
-		if (result.status === 200) window.location.reload();
-	}
+	const STATUS = {
+		confirmed: { label: 'Confirmé', dot: '#2f8f5b', action: 'Désinscrire' },
+		pending: { label: 'En attente', dot: '#c98a1b', action: 'Relancer' },
+		unsubscribed: { label: 'Désinscrit', dot: '#9aa8ad', action: 'Supprimer', danger: true }
+	};
+	const FILTERS = [
+		['all', 'Tous'],
+		['confirmed', 'Confirmés'],
+		['pending', 'En attente'],
+		['unsubscribed', 'Désinscrits']
+	];
+	const cat = (slug) => CATEGORIES.find((c) => c.slug === slug);
 
-	async function handleDelete(email) {
-		const res = await fetch('/api/subscribers', {
-			method: 'DELETE',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: email })
-		});
-		const result = await res.json();
-		if (result.status === 200) window.location.reload();
+	let filter = $state('all');
+	let q = $state('');
+	let busy = $state('');
+	let message = $state('');
+
+	const rows = $derived(
+		data.subscribers.filter(
+			(s) =>
+				(filter === 'all' || s.status === filter) &&
+				(!q.trim() || s.email.includes(q.trim().toLowerCase()))
+		)
+	);
+	const stats = $derived([
+		{ label: 'Confirmés', value: data.meta.confirmed, dot: STATUS.confirmed.dot },
+		{ label: 'En attente', value: data.meta.pending, dot: STATUS.pending.dot },
+		{ label: 'Désinscrits', value: data.meta.unsubscribed, dot: STATUS.unsubscribed.dot },
+		{ label: 'Total', value: data.meta.total, dot: 'var(--na-ink)' }
+	]);
+
+	const CONFIRM = {
+		confirmed: (e) => `Désinscrire ${e} ? Il ne recevra plus d’alertes.`,
+		pending: (e) => `Renvoyer l’email de confirmation à ${e} ?`,
+		unsubscribed: (e) => `Supprimer définitivement ${e} ?`
+	};
+
+	async function act(s) {
+		if (!window.confirm(CONFIRM[s.status](s.email))) return;
+		busy = s.email;
+		message = '';
+		try {
+			const res = await fetch('/api/subscribers', {
+				method: s.status === 'unsubscribed' ? 'DELETE' : 'PUT',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(
+					s.status === 'unsubscribed'
+						? { email: s.email }
+						: { email: s.email, status: s.status === 'pending' ? 'pending' : 'unsubscribed' }
+				)
+			});
+			if (!res.ok) throw new Error(String(res.status));
+			message =
+				s.status === 'pending'
+					? `Email de confirmation renvoyé à ${s.email}.`
+					: 'Modification enregistrée.';
+			await invalidateAll();
+		} catch {
+			message = 'L’action a échoué. Réessayez.';
+		} finally {
+			busy = '';
+		}
 	}
 </script>
 
-<article>
-	<header>
-		<h1>Admin — Souscriptions</h1>
-	</header>
+<svelte:head>
+	<title>Abonnés - Admin NotifArc</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
 
-	{#if data.status !== 401}
-		<p>
-			<strong>Total:</strong>
-			{data.meta.total} —
-			<strong>Confirmés:</strong>
-			{data.meta.confirmed} —
-			<strong>En attente:</strong>
-			{data.meta.pending} —
-			<strong>Désinscrits:</strong>
-			{data.meta.unsubscribed}
-		</p>
+<div class="page">
+	<div class="title">
+		<div>
+			<h1>Abonnés</h1>
+			<p>Ligue Nouvelle-Aquitaine</p>
+		</div>
+		<LastRun run={data.lastRun} />
+	</div>
 
-		<table>
-			<thead>
-				<tr>
-					<th>Email</th>
-					<th>Catégories</th>
-					<th>Statut</th>
-					<th>Inscription</th>
-					<th></th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each data.subscribers as s (s.email)}
-					<tr>
-						<td><code>{s.email}</code></td>
-						<td>{s.categories.join(', ')}</td>
-						<td>{s.status}</td>
-						<td>{s.ts ? new Date(s.ts).toLocaleString('fr-FR') : '—'}</td>
-						{#if s.status === 'pending'}
-							<td><button onclick={() => handleRelance(s.email)}>Relancer</button></td>
-						{/if}
-						{#if s.status === 'confirmed'}
-							<td><button onclick={() => handleUnsubscribe(s.email)}>Désinscrire</button></td>
-						{/if}
-						{#if s.status === 'unsubscribed'}
-							<td><button onclick={() => handleDelete(s.email)}>Supprimer</button></td>
-						{/if}
-					</tr>
+	<div class="stats">
+		{#each stats as s (s.label)}
+			<div class="stat">
+				<div class="stat-label"><span class="dot" style="background: {s.dot}"></span>{s.label}</div>
+				<div class="stat-value">{s.value}</div>
+			</div>
+		{/each}
+	</div>
+
+	<section class="box">
+		<div class="toolbar">
+			<label for="search" class="visually-hidden">Rechercher un email</label>
+			<input id="search" type="search" placeholder="Rechercher un email" bind:value={q} />
+			<div class="filters" aria-label="Filtrer par statut">
+				{#each FILTERS as [key, label] (key)}
+					<button
+						type="button"
+						class="chip"
+						aria-pressed={filter === key}
+						onclick={() => (filter = key)}>{label}</button
+					>
 				{/each}
-			</tbody>
-		</table>
-	{/if}
-</article>
+			</div>
+		</div>
+
+		{#if message}
+			<p class="na-message info notice" role="status">{message}</p>
+		{/if}
+
+		<div class="scroll">
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Email</th>
+						<th scope="col" class="hide-sm">Disciplines</th>
+						<th scope="col">Statut</th>
+						<th scope="col" class="hide-sm">Inscription</th>
+						<th scope="col" class="right">Action</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each rows as s (s.email)}
+						{@const st = STATUS[s.status]}
+						<tr>
+							<td class="email">{s.email}</td>
+							<td class="hide-sm">
+								<div class="pills">
+									{#each s.categories as slug (slug)}
+										{@const c = cat(slug)}
+										<span class="pill" style="color: {c.color}; background: {c.bg}">{c.short}</span>
+									{/each}
+								</div>
+							</td>
+							<td>
+								<span class="status status-{s.status}">{st?.label ?? s.status}</span>
+							</td>
+							<td class="muted hide-sm">{s.date}</td>
+							<td class="right">
+								{#if st}
+									<button
+										type="button"
+										class="action"
+										class:danger={st.danger}
+										disabled={busy === s.email}
+										onclick={() => act(s)}>{st.action}</button
+									>
+								{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		{#if rows.length === 0}
+			<p class="empty">Aucun abonné ne correspond à ces critères.</p>
+		{/if}
+		<p class="foot">
+			« Supprimer » efface définitivement l’abonné. Une confirmation est demandée avant chaque
+			action.
+		</p>
+	</section>
+</div>
+
+<style>
+	.page {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+	}
+	.title {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+	h1,
+	h2 {
+		color: var(--na-ink);
+	}
+	h1 {
+		margin: 0 0 0.25rem;
+		font-family: var(--na-font-title);
+		font-size: 2rem;
+		font-weight: 700;
+	}
+	.title p {
+		margin: 0;
+		font-size: 0.875rem;
+		color: var(--na-muted);
+	}
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+		gap: 1rem;
+	}
+	.stat {
+		padding: 1.125rem 1.25rem;
+		border: 1px solid var(--na-border);
+		border-radius: 14px;
+		background: #fff;
+	}
+	.stat-label {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.875rem;
+		color: var(--na-muted);
+	}
+	.dot {
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+	}
+	.stat-value {
+		margin-top: 0.375rem;
+		font-family: var(--na-font-title);
+		font-size: 2.125rem;
+		font-weight: 700;
+	}
+	.box {
+		margin: 0;
+		border: 1px solid var(--na-border);
+		border-radius: 16px;
+		background: #fff;
+		overflow: hidden;
+	}
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 1rem 1.25rem;
+		border-bottom: 1px solid var(--na-border);
+	}
+	.toolbar input {
+		flex: 1 1 260px;
+		min-width: 0;
+		min-height: 2.75rem;
+		margin: 0;
+		padding: 0 0.875rem 0 2.5rem;
+		border: 1px solid var(--na-border-strong);
+		border-radius: 10px;
+		background-position: center left 0.875rem;
+		font-size: 0.9375rem;
+	}
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+	}
+	.chip {
+		width: auto;
+		min-height: 2.75rem;
+		margin: 0;
+		padding: 0 0.875rem;
+		border: 1px solid var(--na-border-strong);
+		border-radius: 10px;
+		background: #fff;
+		color: var(--na-ink);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	.chip[aria-pressed='true'] {
+		border-color: var(--na-ink);
+		background: var(--na-ink);
+		color: #fff;
+	}
+	.notice {
+		margin: 1rem 1.25rem 0;
+	}
+	.scroll {
+		overflow-x: auto;
+	}
+	table {
+		width: 100%;
+		min-width: 760px;
+		margin: 0;
+		border-collapse: collapse;
+		font-size: 0.875rem;
+	}
+	th {
+		padding: 0.75rem;
+		background: #fafbfb;
+		color: var(--na-muted);
+		font-weight: 600;
+		text-align: left;
+		border: 0;
+	}
+	td {
+		padding: 0.75rem;
+		border: 0;
+		border-top: 1px solid #eef2f1;
+		vertical-align: middle;
+	}
+	th:first-child,
+	td:first-child {
+		padding-left: 1.25rem;
+	}
+	th:last-child,
+	td:last-child {
+		padding-right: 1.25rem;
+	}
+	.right {
+		text-align: right;
+	}
+	.email {
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		font-size: 0.8125rem;
+	}
+	.muted {
+		color: var(--na-muted);
+	}
+	.pills {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+	}
+	.pill {
+		padding: 0.125rem 0.5rem;
+		border-radius: 999px;
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+	.status {
+		display: inline-flex;
+		padding: 0.1875rem 0.625rem;
+		border-radius: 999px;
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+	.status-confirmed {
+		color: #1f5e40;
+		background: #e2f2e8;
+	}
+	.status-pending {
+		color: #8a5508;
+		background: #fbefd9;
+	}
+	.status-unsubscribed {
+		color: var(--na-muted);
+		background: #eef2f1;
+	}
+	.action {
+		width: 7.75rem;
+		min-height: 2.5rem;
+		margin: 0;
+		padding: 0 0.75rem;
+		border: 1px solid var(--na-teal);
+		border-radius: 10px;
+		background: #fff;
+		color: var(--na-teal);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	.action.danger {
+		border-color: #e3b3a6;
+		color: #a8361b;
+	}
+	.empty {
+		margin: 0;
+		padding: 2rem;
+		text-align: center;
+		font-size: 0.875rem;
+		color: var(--na-muted);
+	}
+	.foot {
+		margin: 0;
+		padding: 0.875rem 1.25rem;
+		border-top: 1px solid var(--na-border);
+		font-size: 0.8125rem;
+		color: var(--na-muted);
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	@media (max-width: 720px) {
+		h1 {
+			font-size: 1.5rem;
+		}
+		.stats {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.625rem;
+		}
+		.stat-value {
+			font-size: 1.625rem;
+		}
+		/* Sur mobile : email, statut et action seulement. */
+		table {
+			min-width: 0;
+		}
+		.hide-sm {
+			display: none;
+		}
+		.email {
+			word-break: break-all;
+		}
+		.action {
+			width: auto;
+		}
+	}
+</style>

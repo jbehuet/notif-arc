@@ -8,6 +8,8 @@
 
 	// La page d'accueil gère sa propre largeur (sections pleine largeur).
 	const isHome = $derived(page.route.id === '/');
+	// L'administration a son propre en-tête (src/routes/admin/+layout.svelte).
+	const isAdmin = $derived(page.route.id?.startsWith('/admin') ?? false);
 </script>
 
 <div class="site">
@@ -25,11 +27,15 @@
 		</div>
 	{/if}
 
-	<SiteHeader />
-
-	<main class:container={!isHome}>
+	{#if isAdmin}
 		{@render children()}
-	</main>
+	{:else}
+		<SiteHeader />
 
-	<SiteFooter />
+		<main class:container={!isHome}>
+			{@render children()}
+		</main>
+
+		<SiteFooter />
+	{/if}
 </div>

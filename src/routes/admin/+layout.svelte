@@ -1,23 +1,152 @@
 <script>
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+
+	let { children } = $props();
+
+	const links = [
+		{ href: '/admin/subscribers', label: 'Abonnés' },
+		{ href: '/admin/events', label: 'Mandats' }
+	];
 </script>
 
-{#if page.data.admin}
-	<nav class="admin-nav" aria-label="Administration">
-		<ul>
-			<li><a href={resolve('/admin/subscribers')}>Abonnés</a></li>
-			<li><a href={resolve('/admin/events')}>Mandats</a></li>
-		</ul>
-		<ul>
-			<li><small>{page.data.admin.email}</small></li>
-			<li>
-				<form method="POST" action="/admin/logout">
-					<button type="submit" class="outline secondary">Déconnexion</button>
+<div class="admin">
+	{#if page.data.admin}
+		<header class="admin-header">
+			<div class="inner">
+				<a class="brand" href={resolve('/admin/subscribers')}>
+					<img src="/notif-arc-logo-512.png" alt="" width="32" height="32" />
+					<span>NotifArc</span>
+					<span class="badge">Admin</span>
+				</a>
+				<nav aria-label="Administration">
+					{#each links as l (l.href)}
+						<a
+							href={resolve(l.href)}
+							aria-current={page.url.pathname.startsWith(l.href) ? 'page' : undefined}>{l.label}</a
+						>
+					{/each}
+				</nav>
+				<form method="POST" action={resolve('/admin/logout')}>
+					<button type="submit" class="logout" title={page.data.admin.email}>
+						<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+						</svg>
+						Déconnexion
+					</button>
 				</form>
-			</li>
-		</ul>
-	</nav>
-{/if}
+			</div>
+		</header>
+		<main class="admin-main">
+			{@render children()}
+		</main>
+	{:else}
+		{@render children()}
+	{/if}
+</div>
 
-<slot />
+<style>
+	.admin {
+		flex: 1;
+		background: var(--na-bg);
+		color: var(--na-ink);
+	}
+	.admin-header {
+		background: #fff;
+		border-bottom: 1px solid var(--na-border);
+	}
+	.inner {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 0.6rem 1.5rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.75rem;
+	}
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		text-decoration: none;
+		color: var(--na-ink);
+		font-family: var(--na-font-title);
+		font-size: 1.25rem;
+		font-weight: 700;
+	}
+	.badge {
+		padding: 0.125rem 0.5rem;
+		border-radius: 999px;
+		background: var(--na-ink);
+		color: #fff;
+		font-family: inherit;
+		font-size: 0.6875rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+	nav {
+		flex: 1;
+		display: flex;
+		justify-content: flex-start;
+		gap: 0.25rem;
+	}
+	nav a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0 0.875rem;
+		border-radius: 10px;
+		color: var(--na-text-2);
+		font-size: 0.9375rem;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	nav a[aria-current='page'] {
+		background: #e3efee;
+		color: var(--na-ink);
+		font-weight: 600;
+	}
+	form {
+		margin: 0;
+	}
+	.logout {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		width: auto;
+		min-height: 2.75rem;
+		margin: 0;
+		padding: 0 0.25rem;
+		border: 0;
+		background: none;
+		color: var(--na-text-2);
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+	.logout:hover {
+		color: var(--na-ink);
+	}
+	.logout svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+	}
+	.admin-main {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 2rem 1.5rem 3rem;
+	}
+	@media (max-width: 720px) {
+		.inner {
+			padding: 0.5rem 1rem;
+		}
+		nav {
+			order: 3;
+			flex-basis: 100%;
+		}
+		.admin-main {
+			padding: 1.25rem 0.75rem 2rem;
+		}
+	}
+</style>
