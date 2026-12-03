@@ -54,11 +54,15 @@
 			<h2>Clics par semaine</h2>
 			<p class="sub">12 dernières semaines, {data.weeksTotal} clics.</p>
 			<BarChart items={data.weeks} title="Clics par semaine" unit="clics" />
+			<h3>Répartition par discipline</h3>
 			<ul class="cats">
 				{#each data.clicksByCategory as c (c.slug)}
 					<li>
-						<span class="dot" style="background: {c.color}"></span>
-						<span>{c.label}</span>
+						<span class="cat-label">{c.label}</span>
+						<span class="cat-bar" aria-hidden="true">
+							<span style="width: {data.weeksTotal ? (c.count / data.weeksTotal) * 100 : 0}%"
+							></span>
+						</span>
 						<strong>{c.count}</strong>
 					</li>
 				{/each}
@@ -149,26 +153,43 @@
 		grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
 		gap: 1.5rem;
 	}
+	h3 {
+		margin: 1.25rem 0 0.5rem;
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--na-ink);
+	}
 	.cats {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem 1.25rem;
-		margin: 1rem 0 0;
+		flex-direction: column;
+		gap: 0.375rem;
+		margin: 0;
 		padding: 0;
 		font-size: 0.8125rem;
 		color: var(--na-text-2);
 	}
 	.cats li {
 		list-style: none;
-		display: flex;
+		display: grid;
+		grid-template-columns: 7.5rem minmax(0, 1fr) 2.5rem;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.75rem;
 		margin: 0;
 	}
-	.dot {
-		width: 9px;
-		height: 9px;
-		border-radius: 50%;
+	.cat-bar {
+		height: 8px;
+		border-radius: 4px;
+		background: #eef2f1;
+		overflow: hidden;
+	}
+	.cat-bar span {
+		display: block;
+		height: 100%;
+		border-radius: 4px;
+		background: var(--na-teal);
+	}
+	.cats strong {
+		text-align: right;
 	}
 	@media (max-width: 720px) {
 		h1 {

@@ -33,7 +33,6 @@ export const load = async () => {
 		clicksByCategory: CATEGORIES.map((c) => ({
 			slug: c.slug,
 			label: c.label,
-			color: c.color,
 			count: byCategory[c.slug] ?? 0
 		})),
 		weeksTotal: stats.weeks.reduce((n, w) => n + w.count, 0),
