@@ -48,3 +48,20 @@ describe('résumé des passages de la tâche planifiée', () => {
 		expect(runTime('logs/x.json')).toBeNull();
 	});
 });
+
+describe('passage avec une discipline en échec', () => {
+	it('signale les disciplines non lues', () => {
+		const r = summarizeRun([
+			'x - Erreur [nature] : crnata.fr a répondu 500',
+			'x - Aucun nouvel événement — pas de notification.'
+		]);
+		expect(r).toMatchObject({
+			kind: 'error',
+			ok: false,
+			text: 'Échec de lecture : Nature (crnata.fr a répondu 500).'
+		});
+		expect(summarizeRun(['x - Erreur [_run] : store indisponible']).text).toBe(
+			'Échec de lecture : tâche interrompue (store indisponible).'
+		);
+	});
+});

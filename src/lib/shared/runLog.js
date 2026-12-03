@@ -15,6 +15,17 @@ export function summarizeRun(traces = []) {
 	const has = (re) => lines.some((l) => re.test(l));
 
 	if (has(/→ skip/)) return { kind: 'skip', ok: true, text: 'Passage ignoré (trop rapproché).' };
+
+	// Disciplines non lues (crnata.fr en erreur, page modifiée) ou tâche interrompue.
+	const failed = lines
+		.map((l) => l.match(/^Erreur \[([^\]]+)\] : (.*)$/))
+		.filter(Boolean)
+		.map(([, cat, msg]) =>
+			cat === '_run' ? `tâche interrompue (${msg})` : `${label(cat)} (${msg})`
+		);
+	if (failed.length) {
+		return { kind: 'error', ok: false, text: `Échec de lecture : ${failed.join(' ; ')}.` };
+	}
 	if (has(/^Aucun nouvel événement/))
 		return { kind: 'none', ok: true, text: 'Aucun nouveau mandat.' };
 
