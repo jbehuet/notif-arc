@@ -427,18 +427,39 @@
 		.stat-value {
 			font-size: 1.625rem;
 		}
-		/* Sur mobile : email, statut et action seulement. */
+		/* Sur mobile : une carte par abonné, email sur toute la largeur, puis statut et
+		   action sur la même ligne. */
 		table {
 			min-width: 0;
 		}
+		thead,
 		.hide-sm {
 			display: none;
 		}
-		.email {
-			word-break: break-all;
+		tbody tr {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 0.5rem 0.75rem;
+			padding: 0.875rem 1.25rem;
+			border-top: 1px solid #eef2f1;
+		}
+		tbody td {
+			padding: 0;
+			border: 0;
+		}
+		td.email {
+			grid-column: 1 / -1;
+			overflow-wrap: anywhere;
+			font-size: 0.875rem;
+		}
+		td:first-child,
+		td:last-child {
+			padding: 0;
 		}
 		.action {
 			width: auto;
+			min-width: 7.5rem;
 		}
 	}
 </style>

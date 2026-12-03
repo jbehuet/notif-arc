@@ -1,4 +1,5 @@
 <script>
+	import { resolve } from '$app/paths';
 	let { data, form } = $props();
 	let show = $state(false);
 </script>
@@ -60,6 +61,15 @@
 			</form>
 		{/if}
 	</div>
+
+	<p class="back">
+		<a href={resolve('/')}>
+			<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"
+				><path d="M15 18l-6-6 6-6" /></svg
+			>
+			Retour au site
+		</a>
+	</p>
 
 	<ul class="notes">
 		<li>Session ouverte 7 jours sur cet appareil.</li>
@@ -175,6 +185,27 @@
 	.submit {
 		width: 100%;
 		min-height: 3.125rem;
+	}
+	.back {
+		margin: 1.25rem 0 0;
+		text-align: center;
+	}
+	.back a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		color: var(--na-teal);
+		font-size: 0.9375rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.back a:hover {
+		text-decoration: underline;
+	}
+	.back svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
 	}
 	.notes {
 		margin: 1.25rem 0 0;
