@@ -2,8 +2,8 @@
 import fetch from 'node-fetch';
 import * as cheerio from 'cheerio';
 import { getStore } from '@netlify/blobs';
-import { CATEGORIES, CRNATA_URLS } from '../../src/lib/shared/categories.js';
-import { emailFooter, emailHeader } from '../../src/lib/shared/email.js';
+import { CRNATA_URLS } from '../../src/lib/shared/categories.js';
+import { alertEmail } from '../../src/lib/shared/emailTemplates.js';
 import { SubscribersStore } from '../../src/lib/shared/subscribersStore.js';
 import { EventsStore } from '../../src/lib/shared/eventsStore.js';
 import { LogsStore } from '../../src/lib/shared/logsStore.js';
@@ -23,6 +23,9 @@ const mailer = createMailer({
 	mode: runtime.emailMode,
 	fetchImpl: fetch
 });
+
+// Les tâches planifiées ne tournent qu'en production : liens vers le site de production.
+const SITE_URL = 'https://www.notif-arc.fr';
 
 function nowFR() {
 	return new Date().toLocaleString('fr-FR', { timeZone: process.env.LOCAL_TZ || 'Europe/Paris' });
@@ -181,16 +184,20 @@ export async function runCheck({ dryRun = false }) {
 			continue; // passer au segment suivant
 		}
 
-		// Construit l'email
-		const html = buildEmail(seg.cats, newEvents, knowEvents, ts);
-
+		// Un email par abonné : le pied de page rappelle ses disciplines et porte son lien.
 		const batch = seg.users.map((user) => ({
 			from: process.env.RESEND_FROM,
 			to: user.email,
-			subject: 'NotifArc — Nouveaux mandats',
-			html: html + emailFooter(user.token),
+			...alertEmail({
+				baseUrl: SITE_URL,
+				token: user.token,
+				categories: user.categories,
+				changed: seg.cats,
+				newEvents,
+				knownEvents: knowEvents
+			}),
 			headers: {
-				'List-Unsubscribe': `<https://www.notif-arc.fr/unsubscribe?t=${user.token}>`,
+				'List-Unsubscribe': `<${SITE_URL}/unsubscribe?t=${user.token}>`,
 				'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
 			}
 		}));
@@ -221,50 +228,4 @@ export async function runCheck({ dryRun = false }) {
 		await logsStore.write(log);
 	}
 	return { statusCode: 200, body: 'success' };
-}
-
-function buildEmail(categories, newEvents, knowEvents, ts) {
-	let htmlBody = `
-      ${emailHeader()}
-      <hr />
-      <div>
-        <h2>Nouveaux Mandats</h2>
-      </div>
-    `;
-
-	for (const categoryName of categories) {
-		if (newEvents[categoryName].length == 0 && knowEvents[categoryName].length == 0) {
-			continue;
-		}
-		const category = CATEGORIES.find((c) => c.slug == categoryName);
-		const newHtml = newEvents[categoryName]
-			.map(
-				(e) => `<li><a href="https://www.notif-arc.fr/r?to=${e.href}">${e.title}</a> ${e.date}</li>`
-			)
-			.join('');
-		const knowHtml = knowEvents[categoryName]
-			.map(
-				(e) => `<li><a href="https://www.notif-arc.fr/r?to=${e.href}">${e.title}</a> ${e.date}</li>`
-			)
-			.join('');
-
-		htmlBody += `<hr /><div><h3>Mandat ${category.emoji + ' ' + category.label}</h3></div>`;
-
-		if (newEvents[categoryName].length > 0) {
-			htmlBody += `
-                <h4>Nouveaux :</h4>
-                <ul>${newHtml}</ul>
-            `;
-		}
-
-		if (knowEvents[categoryName].length > 0) {
-			htmlBody += `
-                <h4>Déjà connus :</h4>
-                <ul>${knowHtml}</ul>
-            `;
-		}
-	}
-
-	htmlBody += `<p><small style="font-size:.8rem;color:#646b79;font-style:italic;">mis à jour le ${ts}</small></p><hr/>`;
-	return htmlBody;
 }

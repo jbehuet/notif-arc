@@ -6,7 +6,7 @@ import { Bucket } from '$lib/utils/bucket.js';
 import { SECRET_KEY, APP_BASE_URL, RESEND_FROM } from '$env/static/private';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { sanitizeCategories } from '$lib/shared/categories.js';
-import { emailHeader } from '$lib/shared/email.js';
+import { confirmationEmail } from '$lib/shared/emailTemplates.js';
 
 export const POST = async ({ request, url }) => {
 	const body = await request.json().catch(() => ({}));
@@ -46,17 +46,13 @@ export const POST = async ({ request, url }) => {
 	});
 
 	const token = signToken(clean, 'confirm', SECRET_KEY);
-	const link = `${siteUrl(url, APP_BASE_URL)}/confirm?token=${token}`;
+	const baseUrl = siteUrl(url, APP_BASE_URL);
+	const link = `${baseUrl}/confirm?token=${token}`;
 
 	await mailer.send({
 		from: RESEND_FROM,
 		to: [clean],
-		subject: 'Confirmez votre souscription — NotifArc',
-		html: `
-            ${emailHeader()}
-            <p>Bonjour,</p>
-            <p>Pour finaliser votre souscription à <a href="https://www.notif-arc.fr">NotifArc</a> merci de confirmer votre email :</p>
-            <p><a href="${link}">Confirmer mon email</a></p>`
+		...confirmationEmail({ baseUrl, link })
 	});
 
 	return json({ message: 'Vérifiez votre boîte mail pour confirmer.' });

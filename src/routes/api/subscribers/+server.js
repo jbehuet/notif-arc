@@ -5,7 +5,7 @@ import { mailer } from '$lib/server/mailer.js';
 import { siteUrl } from '$lib/server/config.js';
 import { Bucket } from '$lib/utils/bucket.js';
 import { signToken } from '$lib/utils/tokens.js';
-import { emailHeader } from '$lib/shared/email.js';
+import { confirmationEmail } from '$lib/shared/emailTemplates.js';
 
 export const PUT = async ({ request, url, locals }) => {
 	const body = await request.json().catch(() => ({}));
@@ -32,17 +32,13 @@ export const PUT = async ({ request, url, locals }) => {
 		await subscribersStore.createOrUpdate(subscriber);
 	} else if (status === 'pending') {
 		const token = signToken(email, 'confirm', SECRET_KEY);
-		const link = `${siteUrl(url, APP_BASE_URL)}/confirm?token=${token}`;
+		const baseUrl = siteUrl(url, APP_BASE_URL);
+		const link = `${baseUrl}/confirm?token=${token}`;
 
 		await mailer.send({
 			from: RESEND_FROM,
 			to: [email],
-			subject: '[Rappel] Confirmez votre souscription — NotifArc',
-			html: `
-            ${emailHeader()}
-            <p>Bonjour,</p>
-            <p>Il ne vous reste plus qu’une étape pour activer votre souscription à <a href="https://www.notif-arc.fr">NotifArc</a> confirmez votre adresse e-mail en cliquant sur le lien suivant :</p>
-            <p><a href="${link}">Confirmer mon email</a></p>`
+			...confirmationEmail({ baseUrl, link, reminder: true })
 		});
 	}
 
