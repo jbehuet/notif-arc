@@ -81,7 +81,7 @@ export const load = async ({ url }) => {
 
 	return {
 		status: 'ok',
-		title: 'Inscription confirmée 🎉',
+		title: 'Inscription confirmée',
 		message: 'Vous recevrez désormais les alertes NotifArc.',
 		email: v.email
 	};
