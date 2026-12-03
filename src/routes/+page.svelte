@@ -7,8 +7,7 @@
 
 <section class="hero">
 	<div class="intro">
-		<h1>Ne manquez plus aucun mandat.</h1>
-		<p class="lead">Un email dès qu’un nouveau mandat est publié.</p>
+		<h1>Un email dès qu’un nouveau mandat est publié.</h1>
 		<ul>
 			<li>
 				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
@@ -41,19 +40,12 @@
 		min-width: 0;
 	}
 	h1 {
-		margin: 0 0 0.375rem;
-		font-family: var(--na-font-title);
-		font-weight: 700;
-		font-size: 2.5rem;
-		line-height: 1.1;
-		letter-spacing: -0.02em;
-		color: var(--na-ink);
-	}
-	.lead {
 		margin: 0 0 0.625rem;
-		font-size: 1.0625rem;
-		line-height: 1.55;
-		color: var(--na-text-2);
+		font-family: var(--na-font-title);
+		font-weight: 600;
+		font-size: 1.625rem;
+		line-height: 1.25;
+		color: var(--na-ink);
 	}
 	ul {
 		margin: 0;
@@ -91,12 +83,8 @@
 			display: none;
 		}
 		h1 {
-			font-size: 1.75rem;
-			margin-bottom: 0.5rem;
-		}
-		.lead {
 			margin: 0;
-			font-size: 0.9375rem;
+			font-size: 1.25rem;
 		}
 	}
 </style>

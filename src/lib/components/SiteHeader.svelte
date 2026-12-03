@@ -8,8 +8,11 @@
 <header class="site-header">
 	<div class="inner">
 		<a href={resolve('/')} class="brand">
-			<img src="/notif-arc-logo-512.png" alt="" width="56" height="56" />
-			<span>NotifArc</span>
+			<span class="name">
+				<img src="/notif-arc-logo-512.png" alt="" width="64" height="64" />
+				<span>NotifArc</span>
+			</span>
+			<small>Ne manquez plus aucune compétition.</small>
 		</a>
 		<nav aria-label="Navigation principale">
 			{#if isHome}<a href="#mandats">Mandats</a>{/if}
@@ -35,15 +38,25 @@
 	}
 	.brand {
 		display: flex;
-		align-items: center;
-		gap: 0.25rem;
+		flex-direction: column;
 		text-decoration: none;
 		color: var(--na-brand);
 	}
 	.brand:hover {
 		color: var(--na-brand);
 	}
-	.brand span {
+	.name {
+		display: flex;
+		align-items: center;
+		gap: 0.125rem;
+		margin-left: -0.5rem;
+	}
+	.brand small {
+		margin-top: -0.25rem;
+		font-size: 0.9375rem;
+		color: var(--na-muted);
+	}
+	.name span {
 		font-family: var(--na-font-title);
 		font-weight: 700;
 		font-size: 2rem;
@@ -73,13 +86,19 @@
 			padding: 0.625rem 1rem;
 		}
 		.brand img {
-			width: 44px;
-			height: 44px;
+			width: 48px;
+			height: 48px;
 		}
-		.brand span {
+		.name {
+			margin-left: -0.375rem;
+		}
+		.name span {
 			font-size: 1.625rem;
 		}
-		nav a {
+		.brand small {
+			font-size: 0.8125rem;
+		}
+		nav {
 			display: none;
 		}
 	}
