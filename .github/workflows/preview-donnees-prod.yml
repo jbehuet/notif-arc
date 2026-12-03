@@ -1,0 +1,131 @@
+name: Preview avec données de prod
+
+# Commentaire « /preview » sur une pull request : copie les données de production dans un
+# store dédié (notif-arc-pr-<n>), déploie la branche sur une adresse Netlify à part branchée
+# sur cette copie (emails écrits dans les logs, jamais envoyés), et poste le lien.
+# À la fermeture de la PR, la copie est supprimée.
+#
+# Sécurité : déclenchable uniquement par un compte avec accès en écriture, et jamais pour
+# une PR venant d'un fork (le code de la PR est construit avec les secrets Netlify).
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: preview-donnees-prod-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/preview') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PR: ${{ github.event.issue.number }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Accusé de réception
+        run: |
+          gh api -X POST "repos/$REPO/issues/comments/${{ github.event.comment.id }}/reactions" -f content=eyes
+
+      - name: Vérifie la pull request
+        id: pr
+        run: |
+          data=$(gh api "repos/$REPO/pulls/$PR")
+          echo "sha=$(jq -r .head.sha <<<"$data")" >> "$GITHUB_OUTPUT"
+          if [ "$(jq -r .state <<<"$data")" != "open" ] || [ "$(jq -r .head.repo.full_name <<<"$data")" != "$REPO" ]; then
+            gh api "repos/$REPO/issues/$PR/comments" -f body="⛔ \`/preview\` n'est disponible que pour une PR ouverte, dont la branche est dans ce dépôt."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Copie des données de prod
+        env:
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: node scripts/preview-data.mjs copy "$PR"
+
+      - name: Build et déploiement
+        id: deploy
+        env:
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          # Fige le build sur la copie, hors production (voir src/lib/shared/runtimeConfig.js).
+          NOTIFARC_PREVIEW_STORE: notif-arc-pr-${{ github.event.issue.number }}
+          RESEND_API_KEY: preview
+          RESEND_FROM: preview@example.com
+          APP_BASE_URL: http://localhost
+        run: |
+          # Clé propre à cette preview : sessions et liens signés distincts de la production.
+          export SECRET_KEY="$(openssl rand -hex 32)"
+          npx -y netlify-cli@27 deploy \
+            --context deploy-preview \
+            --alias "pr-$PR-donnees-prod" \
+            --site "$NETLIFY_SITE_ID" \
+            --auth "$NETLIFY_AUTH_TOKEN" \
+            --env BLOBS_STORE_NAME="$NOTIFARC_PREVIEW_STORE" \
+            --env EMAIL_MODE=log \
+            --message "PR #$PR — copie des données de prod" \
+            --json > deploy.json
+          url=$(jq -r '.deploy_url // empty' deploy.json)
+          if [ -z "$url" ]; then
+            url="https://pr-$PR-donnees-prod--$(jq -r .site_name deploy.json).netlify.app"
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Lien de la preview
+        run: |
+          gh api "repos/$REPO/issues/$PR/comments" -f body="🔍 **Preview avec une copie des données de prod** : ${{ steps.deploy.outputs.url }}
+
+          - Données copiées depuis la prod à l'instant (\`notif-arc-pr-$PR\`) : la production n'est pas modifiée.
+          - Aucun email n'est envoyé (écrits dans les logs Netlify).
+          - La copie sera supprimée à la fermeture de la PR. Recommenter \`/preview\` pour rafraîchir les données et le code."
+
+      - name: Signale l'échec
+        if: failure()
+        run: |
+          gh api "repos/$REPO/issues/$PR/comments" -f body="❌ \`/preview\` a échoué : $GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
+
+  cleanup:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Supprime la copie des données
+        env:
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: node scripts/preview-data.mjs delete "${{ github.event.pull_request.number }}"

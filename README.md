@@ -50,6 +50,16 @@ se comporter comme la production, même sans configuration. Un bandeau jaune s'a
 
 Variables optionnelles (interface Netlify) : `BLOBS_STORE_NAME`, `EMAIL_MODE` (`send` ou `log`).
 
+### Preview avec les données de prod (`/preview`)
+
+Commenter **`/preview`** sur une pull request (compte avec accès en écriture, branche du dépôt) :
+une GitHub Action copie les abonnés et les mandats de prod dans `notif-arc-pr-<n>`, déploie la
+branche sur `pr-<n>-donnees-prod--<site>.netlify.app` branchée sur cette copie (emails en logs),
+et poste le lien. La copie est supprimée à la fermeture de la PR. Recommenter pour rafraîchir.
+
+Secrets GitHub requis (_Settings → Secrets and variables → Actions_) : `NETLIFY_AUTH_TOKEN`
+(jeton personnel Netlify) et `NETLIFY_SITE_ID`.
+
 ## 🔐 Administration
 
 `/admin` est accessible avec un email et un mot de passe (session de 7 jours, cookie sécurisé).
