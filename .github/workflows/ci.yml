@@ -24,6 +24,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Netlify déploie chaque fichier de netlify/functions comme une fonction :
+      # un fichier de test ou d'aide placé là fait échouer le déploiement.
+      - name: Dossier des fonctions Netlify
+        run: |
+          if ls netlify/functions | grep -Ev '^(_check-crnata-core|check-crnata|check-crnata-manual|clean-logs)\.mjs$'; then
+            echo "::error::Fichier inattendu dans netlify/functions (les tests vont dans netlify/tests)."
+            exit 1
+          fi
       - name: Tests
         run: npm test
       # Valeurs factices : le build exige les variables de $env/static/private,

@@ -15,7 +15,7 @@ export default defineConfig({
 		}
 	},
 	test: {
-		include: ['src/**/*.test.js', 'netlify/**/*.test.js'],
+		include: ['src/**/*.test.js', 'netlify/tests/**/*.test.js'],
 		environment: 'node'
 	}
 });

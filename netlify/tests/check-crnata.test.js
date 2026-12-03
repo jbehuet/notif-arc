@@ -22,7 +22,7 @@ vi.mock('node-fetch', () => ({
 	})
 }));
 
-const { runCheck } = await import('./_check-crnata-core.mjs');
+const { runCheck } = await import('../functions/_check-crnata-core.mjs');
 
 describe('tâche planifiée check-crnata', () => {
 	beforeEach(() => {

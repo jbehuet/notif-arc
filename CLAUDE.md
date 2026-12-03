@@ -22,6 +22,7 @@ NotifArc envoie un email aux archers quand un nouveau mandat de compétition est
 
 ## Organisation du code
 
+- `netlify/functions/` : **uniquement des fonctions Netlify** (chaque fichier y est déployé comme fonction ; un autre fichier fait échouer le déploiement). Les tests vont dans `netlify/tests/`. Toute nouvelle fonction doit être ajoutée à la liste vérifiée dans `.github/workflows/ci.yml`.
 - `netlify/functions/_check-crnata-core.mjs` : scraping CRNATA (cheerio), détection des nouveaux mandats, envoi des alertes par lots. `dryRun: true` n'envoie rien.
 - `src/lib/shared/` : catégories, stores (abonnés, événements, logs), gabarits d'email. Partagé entre les fonctions Netlify et SvelteKit.
 - `src/routes/api/` : inscription, préférences, administration (protégée par `ADMIN_TOKEN`).
