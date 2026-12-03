@@ -7,7 +7,7 @@
 
 <section class="hero">
 	<div class="intro">
-		<h1>Un email dès qu’un nouveau mandat est publié.</h1>
+		<h1>Un email dès qu’un mandat est publié.</h1>
 		<ul>
 			<li>
 				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
@@ -84,7 +84,8 @@
 		}
 		h1 {
 			margin: 0;
-			font-size: 1.25rem;
+			/* Une seule ligne sur téléphone : la taille suit la largeur de l'écran. */
+			font-size: clamp(0.9375rem, 4.6vw, 1.25rem);
 		}
 	}
 </style>
