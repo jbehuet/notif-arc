@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import { ADMIN_TOKEN, APP_BASE_URL, RESEND_FROM, SECRET_KEY } from '$env/static/private';
+import { APP_BASE_URL, RESEND_FROM, SECRET_KEY } from '$env/static/private';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { mailer } from '$lib/server/mailer.js';
 import { siteUrl } from '$lib/server/config.js';
@@ -7,12 +7,10 @@ import { Bucket } from '$lib/utils/bucket.js';
 import { signToken } from '$lib/utils/tokens.js';
 import { emailHeader } from '$lib/shared/email.js';
 
-export const PUT = async ({ request, url }) => {
+export const PUT = async ({ request, url, locals }) => {
 	const body = await request.json().catch(() => ({}));
-	const token = String(body.token || '').trim();
-	if (!ADMIN_TOKEN || token !== ADMIN_TOKEN) {
-		throw error(401, 'Unauthorized');
-	}
+	// Défense en profondeur : la session admin est déjà vérifiée par src/hooks.server.js.
+	if (!locals.admin) error(401, 'Non autorisé');
 
 	const email = String(body.email || '')
 		.trim()
@@ -51,12 +49,10 @@ export const PUT = async ({ request, url }) => {
 	return json({ status: 200, message: 'Subscriber updated' });
 };
 
-export const DELETE = async ({ request }) => {
+export const DELETE = async ({ request, locals }) => {
 	const body = await request.json().catch(() => ({}));
-	const token = String(body.token || '').trim();
-	if (!ADMIN_TOKEN || token !== ADMIN_TOKEN) {
-		throw error(401, 'Unauthorized');
-	}
+	// Défense en profondeur : la session admin est déjà vérifiée par src/hooks.server.js.
+	if (!locals.admin) error(401, 'Non autorisé');
 
 	const email = String(body.email || '')
 		.trim()

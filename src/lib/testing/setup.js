@@ -23,7 +23,6 @@ vi.mock('$env/static/private', () => ({
 	APP_BASE_URL: 'https://test.local',
 	RESEND_API_KEY: 'test',
 	RESEND_FROM: 'test@test.local',
-	ADMIN_TOKEN: 'admin',
 	NETLIFY_SITE_ID: 'x',
 	NETLIFY_AUTH_TOKEN: 'x'
 }));

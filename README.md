@@ -50,6 +50,15 @@ se comporter comme la production, même sans configuration. Un bandeau jaune s'a
 
 Variables optionnelles (interface Netlify) : `BLOBS_STORE_NAME`, `EMAIL_MODE` (`send` ou `log`).
 
+## 🔐 Administration
+
+`/admin` est accessible avec un email et un mot de passe (session de 7 jours, cookie sécurisé).
+
+1. `npm run admin:password` : saisir le mot de passe (12 caractères minimum), copier le résultat.
+2. Dans Netlify (_Site configuration → Environment variables_), créer `ADMIN_EMAIL` et
+   `ADMIN_PASSWORD_HASH` (portée « Functions » incluse).
+3. Changer le mot de passe ou l'email déconnecte toutes les sessions ouvertes.
+
 ---
 
 ## 🏗️ Déploiement

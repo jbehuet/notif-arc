@@ -11,7 +11,8 @@
 		"format": "prettier --write .",
 		"lint": "prettier --check . && eslint .",
 		"test": "vitest run",
-		"seed:staging": "node --env-file=.env.local scripts/seed-staging.mjs"
+		"seed:staging": "node --env-file=.env.local scripts/seed-staging.mjs",
+		"admin:password": "node scripts/admin-password.mjs"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^1.2.5",

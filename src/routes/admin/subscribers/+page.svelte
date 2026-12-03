@@ -5,7 +5,7 @@
 		const res = await fetch('/api/subscribers', {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: email, token: data.token, status: 'pending' })
+			body: JSON.stringify({ email: email, status: 'pending' })
 		});
 		const result = await res.json();
 		if (result.status === 200) window.location.reload();
@@ -15,7 +15,7 @@
 		const res = await fetch('/api/subscribers', {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: email, token: data.token, status: 'unsubscribed' })
+			body: JSON.stringify({ email: email, status: 'unsubscribed' })
 		});
 		const result = await res.json();
 		if (result.status === 200) window.location.reload();
@@ -25,7 +25,7 @@
 		const res = await fetch('/api/subscribers', {
 			method: 'DELETE',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: email, token: data.token })
+			body: JSON.stringify({ email: email })
 		});
 		const result = await res.json();
 		if (result.status === 200) window.location.reload();
@@ -35,9 +35,6 @@
 <article>
 	<header>
 		<h1>Admin — Souscriptions</h1>
-		{#if data.status === 401}
-			<p class="contrast">Accès refusé (token invalide ou manquant).</p>
-		{/if}
 	</header>
 
 	{#if data.status !== 401}
