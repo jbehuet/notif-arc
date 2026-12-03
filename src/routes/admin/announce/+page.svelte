@@ -178,6 +178,11 @@ Jérôme, pour NotifArc`
 					sandbox="allow-same-origin"
 					onload={fit}
 				></iframe>
+				<p class="help preview-note">
+					{form.example
+						? 'Votre adresse d’administrateur n’est pas abonnée : le pied de page montre un exemple.'
+						: 'Pied de page avec vos propres préférences d’abonné.'}
+				</p>
 			{:else}
 				<p class="empty">
 					Cliquez sur « Aperçu » pour voir l’email tel que les abonnés le recevront.
@@ -410,6 +415,9 @@ Jérôme, pour NotifArc`
 		border: 1px solid var(--na-border);
 		border-radius: 12px;
 		background: #eef2f1;
+	}
+	.preview-note {
+		margin-top: 0.5rem;
 	}
 	.empty {
 		margin: 0;
