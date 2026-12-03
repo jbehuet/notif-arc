@@ -34,6 +34,7 @@ npm ci
 npm run dev        # nécessite un .env.local (voir README) — attention : pointe sur le store configuré
 npm run lint       # prettier --check + eslint
 npm run format     # prettier --write
+npm test           # vitest : store en mémoire et emails interceptés, aucun appel réel
 ```
 
 Le build a besoin des variables de `$env/static/private`. Sans accès aux secrets, utiliser des valeurs factices :
@@ -45,7 +46,7 @@ APP_BASE_URL=http://localhost ADMIN_TOKEN=x npm run build
 
 ## Avant d'ouvrir une PR
 
-1. Le build passe (commande ci-dessus).
+1. Le build et `npm test` passent. Toute correction de bug s'accompagne d'un test (voir `src/lib/testing/`).
 2. `npm run lint` passe (vérifié en CI, bloquant). Lancer `npm run format` avant de commiter si besoin, sans toucher aux fichiers sans rapport avec la tâche.
 3. La description de la PR indique l'impact pour les abonnés existants (aucun, migration, comportement modifié) et comment la tester.
 

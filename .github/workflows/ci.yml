@@ -24,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Tests
+        run: npm test
       # Valeurs factices : le build exige les variables de $env/static/private,
       # mais aucun secret de production n'est exposé à la CI.
       - run: npm run build

@@ -8,5 +8,9 @@ export default defineConfig({
 		alias: {
 			$styles: path.resolve('./src/styles')
 		}
+	},
+	test: {
+		include: ['src/**/*.test.js', 'netlify/**/*.test.js'],
+		environment: 'node'
 	}
 });
