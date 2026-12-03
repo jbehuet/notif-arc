@@ -25,9 +25,9 @@ NotifArc envoie un email aux archers quand un nouveau mandat de compétition est
 - `netlify/functions/` : **uniquement des fonctions Netlify** (chaque fichier y est déployé comme fonction ; un autre fichier fait échouer le déploiement). Les tests vont dans `netlify/tests/`. Toute nouvelle fonction doit être ajoutée à la liste vérifiée dans `.github/workflows/ci.yml`.
 - `netlify/functions/_check-crnata-core.mjs` : scraping CRNATA (cheerio), détection des nouveaux mandats, envoi des alertes par lots. `dryRun: true` n'envoie rien.
 - `src/lib/shared/` : catégories, stores (abonnés, événements, logs), gabarits d'email. Partagé entre les fonctions Netlify et SvelteKit.
-- `src/routes/api/` : inscription, préférences, administration (protégée par `ADMIN_TOKEN`).
+- `src/routes/api/` : inscription, préférences, administration (`/api/subscribers`, `/api/events` : session admin requise).
 - `src/routes/{confirm,unsubscribe,preferences,r}` : pages ouvertes depuis les emails.
-- `src/routes/admin/` : back-office.
+- `src/routes/admin/` : back-office, accessible après connexion (email + mot de passe, session signée en cookie). La garde est dans `src/hooks.server.js` (`src/lib/utils/adminGuard.js`) : toute nouvelle route ou API d'administration doit y être couverte.
 
 ## Commandes
 
@@ -35,6 +35,7 @@ NotifArc envoie un email aux archers quand un nouveau mandat de compétition est
 npm ci
 npm run dev        # nécessite un .env.local (copier .env.example) — store de test, emails en log
 npm run seed:staging  # mandats d'exemple dans le store de test
+npm run admin:password  # génère ADMIN_PASSWORD_HASH
 npm run lint       # prettier --check + eslint
 npm run format     # prettier --write
 npm test           # vitest : store en mémoire et emails interceptés, aucun appel réel
@@ -44,7 +45,7 @@ Le build a besoin des variables de `$env/static/private`. Sans accès aux secret
 
 ```bash
 NETLIFY_SITE_ID=x NETLIFY_AUTH_TOKEN=x RESEND_API_KEY=x RESEND_FROM=x SECRET_KEY=x \
-APP_BASE_URL=http://localhost ADMIN_TOKEN=x npm run build
+APP_BASE_URL=http://localhost npm run build
 ```
 
 ## Avant d'ouvrir une PR

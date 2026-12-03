@@ -44,7 +44,6 @@ jobs:
           RESEND_FROM: ci@example.com
           SECRET_KEY: ci
           APP_BASE_URL: http://localhost
-          ADMIN_TOKEN: ci
 
   lint:
     name: Lint

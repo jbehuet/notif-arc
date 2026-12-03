@@ -7,7 +7,7 @@
 		const res = await fetch('/api/events', {
 			method: 'DELETE',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ category: category, url: url, token: data.token })
+			body: JSON.stringify({ category: category, url: url })
 		});
 		const result = await res.json();
 		if (result.status === 200) window.location.reload();
@@ -17,9 +17,6 @@
 <article>
 	<header>
 		<h1>Admin — Events</h1>
-		{#if data.status === 401}
-			<p class="contrast">Accès refusé (token invalide ou manquant).</p>
-		{/if}
 	</header>
 
 	{#if data.status !== 401}
