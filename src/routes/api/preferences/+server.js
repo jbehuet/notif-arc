@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
+import { sanitizeCategories } from '$lib/shared/categories.js';
 
 export const POST = async ({ request }) => {
 	const body = await request.json().catch(() => ({}));
@@ -23,7 +24,12 @@ export const POST = async ({ request }) => {
 		return json({ message: 'Ce token est invalide.' });
 	}
 
-	subscriber.categories = body.categories;
+	const categories = sanitizeCategories(body.categories);
+	if (categories.length === 0) {
+		return json({ message: 'Veuillez sélectionner au moins une catégorie.' }, { status: 400 });
+	}
+
+	subscriber.categories = categories;
 	await subscribersStore.createOrUpdate(subscriber);
 	return json({ message: 'Vos préférences ont bien été enregistrées.' });
 };

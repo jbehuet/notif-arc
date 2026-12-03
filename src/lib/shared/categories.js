@@ -37,3 +37,16 @@ export const CATEGORIES = [
 	},
 	{ slug: 'tir3d', label: 'Tir 3D', subtitle: 'Parcours 3D', emoji: '🦉', disabled: false }
 ];
+
+const VALID_SLUGS = new Set(CATEGORIES.map((c) => c.slug));
+
+/**
+ * Ne garde que les catégories connues, sans doublon.
+ * Toute valeur qui n'est pas un tableau donne un tableau vide.
+ * @param {unknown} input
+ * @returns {string[]}
+ */
+export function sanitizeCategories(input) {
+	if (!Array.isArray(input)) return [];
+	return [...new Set(input.filter((c) => typeof c === 'string' && VALID_SLUGS.has(c)))];
+}
