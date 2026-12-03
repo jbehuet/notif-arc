@@ -1,11 +1,21 @@
-const ALLOWED_HOSTS = new Set(['crnata.fr', 'www.crnata.fr']);
+import { REDIRECT_DOMAINS } from '$lib/shared/redirectDomains.js';
 
 /**
- * Renvoie l'URL de destination si elle pointe vers crnata.fr, sinon null.
+ * @param {string} hostname
+ * @param {string[]} domains
+ */
+function isAllowedHost(hostname, domains) {
+	const host = hostname.toLowerCase();
+	return domains.some((d) => host === d || host.endsWith('.' + d));
+}
+
+/**
+ * Renvoie l'URL de destination si elle pointe vers un domaine autorisé, sinon null.
  * @param {string | null | undefined} to
+ * @param {string[]} [domains]
  * @returns {string | null}
  */
-export function safeRedirectTarget(to) {
+export function safeRedirectTarget(to, domains = REDIRECT_DOMAINS) {
 	if (!to) return null;
 	let url;
 	try {
@@ -14,6 +24,6 @@ export function safeRedirectTarget(to) {
 		return null;
 	}
 	if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-	if (!ALLOWED_HOSTS.has(url.hostname)) return null;
+	if (!isAllowedHost(url.hostname, domains)) return null;
 	return url.href;
 }

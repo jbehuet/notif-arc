@@ -8,7 +8,7 @@
 
 	onMount(async () => {
 		const params = page.url.searchParams;
-		// Seuls les liens vers crnata.fr sont suivis ; sinon retour à l'accueil.
+		// Seuls les domaines de src/lib/shared/redirectDomains.js sont suivis ; sinon retour à l'accueil.
 		to = safeRedirectTarget(params.get('to')) ?? '/';
 		event = params.get('event') ?? 'email_click';
 
