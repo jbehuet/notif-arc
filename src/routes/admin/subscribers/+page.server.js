@@ -6,14 +6,19 @@ import { recentRuns } from '$lib/server/runs.js';
 import { shortDate, shortDateTime, sinceLabel } from '$lib/server/format.js';
 import { loadClicks } from '$lib/server/activity.js';
 import { activityStats } from '$lib/shared/activityStats.js';
-import { INACTIVE_DAYS } from '$lib/shared/activity.js';
+import { SettingsStore } from '$lib/shared/settings.js';
 
 export const load = async () => {
 	// Accès réservé : vérifié par src/hooks.server.js (session admin).
 	const store = Bucket();
+	const settings = await new SettingsStore(store).get();
 	const list = await new SubscribersStore(store).list();
 	const [lastRun] = await recentRuns(store, 1);
-	const stats = activityStats({ subscribers: list, clicks: await loadClicks(store) });
+	const stats = activityStats({
+		subscribers: list,
+		clicks: await loadClicks(store),
+		inactiveDays: settings.inactiveDays
+	});
 
 	const subscribers = [...list]
 		.sort((a, b) => (b.ts || 0) - (a.ts || 0))
@@ -39,7 +44,7 @@ export const load = async () => {
 		},
 		tracking: {
 			since: stats.trackingStart ? shortDate(stats.trackingStart) : null,
-			inactiveDays: INACTIVE_DAYS
+			inactiveDays: settings.inactiveDays
 		},
 		lastRun: lastRun ? { ...lastRun, when: shortDateTime(lastRun.time) } : null
 	};

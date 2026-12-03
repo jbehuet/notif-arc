@@ -1,6 +1,7 @@
 // Netlify Scheduled Function — Clean logs
 import { getStore } from '@netlify/blobs';
 import { CLICKS_PREFIX, isExpiredClick } from '../../src/lib/shared/activity.js';
+import { SettingsStore, retentionDays } from '../../src/lib/shared/settings.js';
 
 export async function handler() {
 	const DRY_RUN = String(process.env.DRY_RUN || '').toLowerCase() === '1';
@@ -18,7 +19,8 @@ export async function purgeLogs(dryRun = false) {
 	// Suppression anciens logs ---
 	const { blobs: logs } = await store.list({ prefix: 'logs/' });
 	const logsToDelete = logs.filter((b) => {
-		const idPart = b.key.split('/')[1].replace('.json', '');
+		if (!b.key.startsWith('logs/')) return false;
+		const idPart = b.key.slice('logs/'.length).replace('.json', '');
 		const ts = Number(idPart);
 		return !isNaN(ts) && ts < cutoff;
 	});
@@ -34,8 +36,9 @@ export async function purgeLogs(dryRun = false) {
 	console.log(`[purge] Logs ${logsToDelete.length} supprimés`);
 
 	// Clics des abonnés plus vieux que la durée de conservation (voir activity.js) ---
+	const keepDays = retentionDays(await new SettingsStore(store).get());
 	const { blobs: clicks } = await store.list({ prefix: CLICKS_PREFIX });
-	const clicksToDelete = clicks.filter((b) => isExpiredClick(b.key));
+	const clicksToDelete = clicks.filter((b) => isExpiredClick(b.key, Date.now(), keepDays));
 	console.log(`[purge] ${clicksToDelete.length} clics à supprimer`);
 	if (!dryRun) {
 		await Promise.allSettled(clicksToDelete.map((b) => store.delete(b.key)));

@@ -179,4 +179,28 @@ describe('tâche planifiée check-crnata', () => {
 			'NotifArc : échec de la vérification CRNATA (Tâche complète)'
 		);
 	});
+
+	it('pause des alertes : rien n’est envoyé, puis envoi à la reprise', async () => {
+		state.store.data.set('settings.json', JSON.stringify({ alertsPaused: true }));
+		await runCheck({ dryRun: false });
+		expect(state.batches).toHaveLength(0);
+		// La liste du site est à jour, le mandat est mis de côté.
+		const saved = JSON.parse(state.store.data.get('nouvelle_aquitaine_events.json'));
+		expect(saved.tir18m.map((e) => e.href)).toEqual([NEW_EVENT]);
+		expect(JSON.parse(state.store.data.get('pending_alerts.json')).tir18m).toHaveLength(1);
+		expect(logs().some((t) => t.includes('Alertes en pause : 1 nouveau mandat en attente'))).toBe(
+			true
+		);
+
+		// Reprise : le mandat publié pendant la pause est envoyé, une seule fois.
+		state.store.data.set('settings.json', JSON.stringify({ alertsPaused: false }));
+		allowRerun();
+		await runCheck({ dryRun: false });
+		expect(state.batches.flat().map((m) => m.to)).toEqual(['ok@b.fr']);
+		expect(state.store.data.has('pending_alerts.json')).toBe(false);
+
+		allowRerun();
+		await runCheck({ dryRun: false });
+		expect(state.batches).toHaveLength(1);
+	});
 });

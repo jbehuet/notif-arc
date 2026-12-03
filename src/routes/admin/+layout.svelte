@@ -8,7 +8,8 @@
 		{ href: '/admin/subscribers', label: 'Abonnés' },
 		{ href: '/admin/events', label: 'Mandats' },
 		{ href: '/admin/activity', label: 'Activité' },
-		{ href: '/admin/announce', label: 'Messages' }
+		{ href: '/admin/announce', label: 'Messages' },
+		{ href: '/admin/settings', label: 'Paramètres' }
 	];
 </script>
 
@@ -39,6 +40,12 @@
 				</form>
 			</div>
 		</header>
+		{#if page.data.alertsPaused}
+			<div class="paused" role="status">
+				Alertes de mandats en pause : aucun email n’est envoyé aux abonnés.
+				<a href={resolve('/admin/settings')}>Reprendre</a>
+			</div>
+		{/if}
 		<main class="admin-main">
 			{@render children()}
 		</main>
@@ -134,6 +141,18 @@
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2;
+	}
+	.paused {
+		padding: 0.625rem 1.5rem;
+		background: #fbefd9;
+		color: #8a5508;
+		font-size: 0.875rem;
+		font-weight: 600;
+		text-align: center;
+	}
+	.paused a {
+		margin-left: 0.5rem;
+		color: inherit;
 	}
 	.admin-main {
 		max-width: 1200px;

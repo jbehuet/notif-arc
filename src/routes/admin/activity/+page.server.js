@@ -3,7 +3,7 @@ import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
 import { loadClicks } from '$lib/server/activity.js';
 import { activityStats } from '$lib/shared/activityStats.js';
-import { INACTIVE_DAYS } from '$lib/shared/activity.js';
+import { SettingsStore } from '$lib/shared/settings.js';
 import { shortDate } from '$lib/server/format.js';
 
 const label = (slug) => CATEGORIES.find((c) => c.slug === slug)?.short ?? slug;
@@ -11,8 +11,13 @@ const label = (slug) => CATEGORIES.find((c) => c.slug === slug)?.short ?? slug;
 export const load = async () => {
 	// Accès réservé : vérifié par src/hooks.server.js (session admin).
 	const store = Bucket();
+	const settings = await new SettingsStore(store).get();
 	const subscribers = await new SubscribersStore(store).list();
-	const stats = activityStats({ subscribers, clicks: await loadClicks(store) });
+	const stats = activityStats({
+		subscribers,
+		clicks: await loadClicks(store),
+		inactiveDays: settings.inactiveDays
+	});
 
 	const byCategory = {};
 	for (const w of stats.weeks)
@@ -20,7 +25,7 @@ export const load = async () => {
 
 	return {
 		trackingSince: stats.trackingStart ? shortDate(stats.trackingStart) : null,
-		inactiveDays: INACTIVE_DAYS,
+		inactiveDays: settings.inactiveDays,
 		active: stats.active,
 		weeks: stats.weeks.map((w) => ({
 			label: w.label,

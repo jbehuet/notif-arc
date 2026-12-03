@@ -16,6 +16,9 @@ export function summarizeRun(traces = []) {
 
 	if (has(/→ skip/)) return { kind: 'skip', ok: true, text: 'Passage ignoré (trop rapproché).' };
 
+	const paused = lines.find((l) => /^Alertes en pause/.test(l));
+	if (paused && !has(/^Erreur \[/)) return { kind: 'paused', ok: true, text: `${paused}.` };
+
 	// Disciplines non lues (crnata.fr en erreur, page modifiée) ou tâche interrompue.
 	const failed = lines
 		.map((l) => l.match(/^Erreur \[([^\]]+)\] : (.*)$/))

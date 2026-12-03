@@ -9,9 +9,9 @@
 import crypto from 'node:crypto';
 
 export const CLICKS_PREFIX = 'activity/clicks/';
-/** Durée de conservation des clics. */
+/** Durée de conservation des clics par défaut (réglable dans l'admin, voir settings.js). */
 export const CLICKS_RETENTION_DAYS = 183;
-/** Un abonné confirmé sans clic depuis ce nombre de jours est signalé inactif. */
+/** Seuil d'inactivité par défaut, en jours (réglable dans l'admin, voir settings.js). */
 export const INACTIVE_DAYS = 90;
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -44,9 +44,9 @@ export function parseClickKey(key) {
 }
 
 /** Le clic est-il assez ancien pour être supprimé ? */
-export const isExpiredClick = (key, now = Date.now()) => {
+export const isExpiredClick = (key, now = Date.now(), days = CLICKS_RETENTION_DAYS) => {
 	const click = parseClickKey(key);
-	return Boolean(click) && click.time < now - CLICKS_RETENTION_DAYS * DAY;
+	return Boolean(click) && click.time < now - days * DAY;
 };
 
 /**
@@ -56,12 +56,18 @@ export const isExpiredClick = (key, now = Date.now()) => {
  * @param {number | null} lastClick
  * @param {number | null} trackingStart premier clic enregistré
  */
-export function isInactive(subscriber, lastClick, trackingStart, now = Date.now()) {
+export function isInactive(
+	subscriber,
+	lastClick,
+	trackingStart,
+	now = Date.now(),
+	days = INACTIVE_DAYS
+) {
 	if (subscriber.status !== 'confirmed' || !trackingStart) return false;
 	const since = Math.max(
 		lastClick ?? 0,
 		subscriber.confirmedAt ?? subscriber.ts ?? 0,
 		trackingStart
 	);
-	return now - since > INACTIVE_DAYS * DAY;
+	return now - since > days * DAY;
 }
