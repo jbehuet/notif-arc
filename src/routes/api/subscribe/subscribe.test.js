@@ -37,6 +37,11 @@ describe('POST /api/subscribe', () => {
 		expect(state.emails).toHaveLength(0);
 	});
 
+	it('enregistre les départements choisis (codes valides seulement)', async () => {
+		await call({ email: 'a@b.fr', categories: ['tir18m'], departments: ['33', '24', '99'] });
+		expect(subscribers()[0].departments).toEqual(['24', '33']);
+	});
+
 	it('filtre les catégories inconnues', async () => {
 		await call({ email: 'a@b.fr', categories: ['tir18m', 'inconnue'] });
 		expect(subscribers()[0].categories).toEqual(['tir18m']);

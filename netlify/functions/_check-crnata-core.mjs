@@ -4,6 +4,7 @@ import * as cheerio from 'cheerio';
 import { getStore } from '@netlify/blobs';
 import { CRNATA_URLS } from '../../src/lib/shared/categories.js';
 import { alertEmail } from '../../src/lib/shared/emailTemplates.js';
+import { filterByDepartments, sanitizeDepartments } from '../../src/lib/shared/departments.js';
 import { SubscribersStore } from '../../src/lib/shared/subscribersStore.js';
 import { EventsStore } from '../../src/lib/shared/eventsStore.js';
 import { LogsStore } from '../../src/lib/shared/logsStore.js';
@@ -153,46 +154,51 @@ export async function runCheck({ dryRun = false }) {
 			u.categories.some((c) => changedCategories.includes(c))
 	);
 
+	// Nouveautés par discipline (avant filtre par département), une ligne par discipline.
+	for (const cat of changedCategories) {
+		const n = (newEventsByCategories[cat] || []).length;
+		const k = (knowEventsByCategories[cat] || []).length;
+		console.log(`Mandats [${cat}] : ${n} nouveaux et ${k} connus`);
+		log.traces.push(`${ts} - Mandats [${cat}] : ${n} nouveaux et ${k} connus`);
+	}
+
+	// Segments : abonnés ayant les mêmes disciplines concernées et les mêmes départements.
 	const segments = new Map();
 
 	for (const user of usersToNotify) {
-		// intersection de ses catégories avec celles qui ont changé
-		const cats = user.categories.filter((c) => changedCategories.includes(c));
-		const sig = cats.sort().join(','); // signature
-		if (!segments.has(sig)) segments.set(sig, { cats, users: [] });
+		const cats = user.categories.filter((c) => changedCategories.includes(c)).sort();
+		const deps = sanitizeDepartments(user.departments);
+		const sig = `${cats.join(',')}|${deps.join(',')}`;
+		if (!segments.has(sig)) segments.set(sig, { cats, deps, users: [] });
 		segments.get(sig).users.push(user);
 	}
 
 	for (const [sig, seg] of segments) {
-		// union des nouveaux events de ces catégories
-		const newEvents = {};
-		const knowEvents = {};
-
-		for (const cat of seg.cats) {
-			newEvents[cat] = newEventsByCategories[cat] || [];
-			knowEvents[cat] = knowEventsByCategories[cat] || [];
-			console.log(
-				`Mandats [${cat}] : ${newEvents[cat].length} nouveaux et ${knowEvents[cat].length} connus`
+		// Nouveaux mandats et mandats connus de ces disciplines, dans les départements choisis.
+		const pick = (byCat) =>
+			filterByDepartments(
+				Object.fromEntries(seg.cats.map((cat) => [cat, byCat[cat] || []])),
+				seg.deps
 			);
-			log.traces.push(
-				`${ts} - Mandats [${cat}] : ${newEvents[cat].length} nouveaux et ${knowEvents[cat].length} connus`
-			);
-		}
+		const newEvents = pick(newEventsByCategories);
+		const knowEvents = pick(knowEventsByCategories);
+		const cats = seg.cats.filter((cat) => newEvents[cat].length > 0);
 
-		if (!seg.users.length) {
-			log.traces.push(`${ts} - Aucun destinataire pour le segment [${sig}]`);
-			continue; // passer au segment suivant
+		if (cats.length === 0) {
+			log.traces.push(`${ts} - Aucun nouveau mandat dans les départements du segment [${sig}]`);
+			continue;
 		}
 
 		// Un email par abonné : le pied de page rappelle ses disciplines et porte son lien.
-		const batch = seg.users.map((user) => ({
+		const emails = seg.users.map((user) => ({
 			from: process.env.RESEND_FROM,
 			to: user.email,
 			...alertEmail({
 				baseUrl: SITE_URL,
 				token: user.token,
 				categories: user.categories,
-				changed: seg.cats,
+				departments: seg.deps,
+				changed: cats,
 				newEvents,
 				knownEvents: knowEvents
 			}),
@@ -203,25 +209,24 @@ export async function runCheck({ dryRun = false }) {
 		}));
 
 		if (dryRun) {
-			log.traces.push(
-				`${ts} - [Dry Run] Email pour [${sig}] : ${'(' + seg.users.length + ') ' + seg.users.map((u) => u.email).join(', ')}`
-			);
-			console.log(
-				`🧪 [Dry Run] Email pour [${sig}] : ${'(' + seg.users.length + ') ' + seg.users.map((u) => u.email).join(', ')}`
-			);
-		} else {
-			// --- envoi via Resend ---
-			const { status, text } = await mailer.sendBatch(batch);
-			console.log('Resend:', status, text);
-			log.traces.push(`${ts} - Resend: ${status} : ${text}`);
+			const who = `(${seg.users.length}) ${seg.users.map((u) => u.email).join(', ')}`;
+			log.traces.push(`${ts} - [Dry Run] Email pour [${sig}] : ${who}`);
+			console.log(`🧪 [Dry Run] Email pour [${sig}] : ${who}`);
+			continue;
 		}
 
-		console.log(
-			`✉️  ${dryRun ? 'Prévisualisé' : 'Envoyé'} à ${seg.users.length} utilisateur(s) pour [${sig}]`
-		);
-		log.traces.push(
-			`${ts} - ${dryRun ? 'Prévisualisé' : 'Envoyé'} à ${seg.users.length} utilisateur(s) pour [${sig}]`
-		);
+		// --- envoi via Resend, par lots de 100 (limite de l'API batch) ---
+		let sent = 0;
+		for (let i = 0; i < emails.length; i += 100) {
+			const chunk = emails.slice(i, i + 100);
+			const { status, text } = await mailer.sendBatch(chunk);
+			console.log('Resend:', status, text);
+			log.traces.push(`${ts} - Resend: ${status} : ${text}`);
+			if (status >= 200 && status < 300) sent += chunk.length;
+		}
+
+		console.log(`✉️  Envoyé à ${sent} utilisateur(s) pour [${sig}]`);
+		log.traces.push(`${ts} - Envoyé à ${sent} utilisateur(s) pour [${sig}]`);
 	}
 
 	if (!dryRun) {

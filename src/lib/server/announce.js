@@ -93,7 +93,14 @@ export async function sendCampaign({
 		const batch = list.slice(i, i + BATCH).map((s) => ({
 			from,
 			to: s.email,
-			...announcementEmail({ baseUrl, token: s.token, categories: s.categories, subject, body }),
+			...announcementEmail({
+				baseUrl,
+				token: s.token,
+				categories: s.categories,
+				departments: s.departments,
+				subject,
+				body
+			}),
 			headers: headersFor(baseUrl, s.token)
 		}));
 		try {

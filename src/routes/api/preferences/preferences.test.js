@@ -18,4 +18,18 @@ describe('POST /api/preferences', () => {
 		expect(res.status).toBe(400);
 		expect(state.store.read('subscribers.json')).toEqual([user]);
 	});
+
+	it('enregistre les départements, et les garde si le champ est absent', async () => {
+		await call({
+			email: 'a@b.fr',
+			token: 'tok',
+			categories: ['tir18m'],
+			departments: ['33', '75']
+		});
+		expect(state.store.read('subscribers.json')[0].departments).toEqual(['33']);
+		await call({ email: 'a@b.fr', token: 'tok', categories: ['nature'] });
+		expect(state.store.read('subscribers.json')[0].departments).toEqual(['33']);
+		await call({ email: 'a@b.fr', token: 'tok', categories: ['nature'], departments: [] });
+		expect(state.store.read('subscribers.json')[0].departments).toEqual([]);
+	});
 });

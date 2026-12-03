@@ -1,6 +1,7 @@
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { sanitizeCategories } from '$lib/shared/categories.js';
+import { sanitizeDepartments } from '$lib/shared/departments.js';
 import { recentRuns } from '$lib/server/runs.js';
 import { shortDate, shortDateTime, sinceLabel } from '$lib/server/format.js';
 import { loadClicks } from '$lib/server/activity.js';
@@ -20,6 +21,7 @@ export const load = async () => {
 			email: s.email,
 			status: s.status,
 			categories: sanitizeCategories(s.categories),
+			departments: sanitizeDepartments(s.departments),
 			date: shortDate(s.ts || s.confirmedAt),
 			lastClick: sinceLabel(stats.bySubscriber.get(s.email)?.lastClick),
 			inactive: stats.bySubscriber.get(s.email)?.inactive ?? false

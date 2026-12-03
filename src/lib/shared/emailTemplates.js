@@ -8,6 +8,7 @@ import { CATEGORIES, sanitizeCategories } from './categories.js';
 import { formatEvents } from './eventFormat.js';
 import { LEAGUES } from './leagues.js';
 import { activityId } from './activity.js';
+import { departmentsLabel, filterByDepartments } from './departments.js';
 import { richTextToHtml, richTextToText } from './richText.js';
 
 const C = {
@@ -120,20 +121,31 @@ function link(href, label, color = C.teal) {
 }
 
 /**
- * Pied de page. Avec un abonné (token), rappelle ses disciplines et donne les liens de
- * gestion ; sans (email de confirmation), seulement la mention du projet.
+ * Pied de page. Avec un abonné (token) : encadré « Vos alertes » (disciplines,
+ * départements) avec le bouton « Gérer mes préférences » bien visible, puis la
+ * désinscription en petit. Sans abonné (email de confirmation) : mention du projet.
  */
-function footer({ baseUrl, token, categories }) {
+function footer({ baseUrl, token, categories, departments }) {
 	if (!token) {
 		return `NotifArc - Projet indépendant.<br />Une question ? Répondez simplement à cet email.`;
 	}
 	const labels = sanitizeCategories(categories)
 		.map((s) => categoryOf(s)?.label)
 		.filter(Boolean);
+	const deps = departmentsLabel(departments);
 	const t = encodeURIComponent(token);
-	return `Une suggestion ? Répondez simplement à cet email.<br />
-${labels.length ? `Disciplines suivies : ${escapeHtml(labels.join(', '))} (${escapeHtml(LEAGUE.label)}).<br />` : ''}
-${link(`${baseUrl}/preferences?t=${t}`, 'Gérer mes préférences')}&nbsp;&nbsp;&nbsp;${link(`${baseUrl}/unsubscribe?t=${t}`, 'Se désinscrire', C.danger)}`;
+	return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 16px;"><tr>
+<td bgcolor="${C.soft}" style="padding:16px 18px;border-radius:12px;font-family:${FONT};">
+<div style="font-size:14px;font-weight:600;color:${C.ink};margin:0 0 4px;">Vos alertes</div>
+${labels.length ? `<div style="font-size:14px;line-height:1.5;color:${C.text2};">${escapeHtml(labels.join(', '))}</div>` : ''}
+<div style="font-size:14px;line-height:1.5;color:${C.text2};margin:0 0 12px;">${escapeHtml(deps ? `Départements : ${deps}` : `Toute la ligue ${LEAGUE.label}`)}</div>
+<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
+<td style="border:1.5px solid ${C.teal};border-radius:10px;background:#FFFFFF;">
+<a href="${escapeHtml(`${baseUrl}/preferences?t=${t}`)}" style="display:inline-block;padding:10px 18px;font-family:${FONT};font-size:14px;font-weight:600;color:${C.teal};text-decoration:none;border-radius:10px;">Gérer mes préférences</a>
+</td></tr></table>
+</td></tr></table>
+Une suggestion ? Répondez simplement à cet email.<br />
+<span style="font-size:12px;">Vous ne souhaitez plus recevoir ces emails ? ${link(`${baseUrl}/unsubscribe?t=${t}`, 'Se désinscrire', C.muted)}</span>`;
 }
 
 /** Document complet : fond, carte blanche, en-tête NotifArc, contenu, pied de page. */
@@ -176,19 +188,19 @@ ${footerHtml}
 </html>`;
 }
 
-function textFooter({ baseUrl, token, categories }) {
+function textFooter({ baseUrl, token, categories, departments }) {
 	if (!token) return 'NotifArc - Projet indépendant.';
 	const labels = sanitizeCategories(categories)
 		.map((s) => categoryOf(s)?.label)
 		.filter(Boolean);
 	const t = encodeURIComponent(token);
+	const deps = departmentsLabel(departments);
 	return [
-		labels.length ? `Disciplines suivies : ${labels.join(', ')} (${LEAGUE.label}).` : '',
+		`Vos alertes : ${labels.join(', ')}. ${deps ? `Départements : ${deps}.` : `Toute la ligue ${LEAGUE.label}.`}`,
 		`Gérer mes préférences : ${baseUrl}/preferences?t=${t}`,
+		'',
 		`Se désinscrire : ${baseUrl}/unsubscribe?t=${t}`
-	]
-		.filter(Boolean)
-		.join('\n');
+	].join('\n');
 }
 
 // --- emails ---
@@ -220,11 +232,12 @@ ${paragraph('Si vous n’êtes pas à l’origine de cette demande, ignorez simp
  * Email de bienvenue après confirmation, avec les mandats déjà en ligne.
  * @param {{ baseUrl: string, token: string, categories: string[], events: Record<string, any> }} p
  */
-export function welcomeEmail({ baseUrl, token, categories, events }) {
+export function welcomeEmail({ baseUrl, token, categories, departments, events }) {
 	const slugs = sanitizeCategories(categories);
 	const id = activityId(token);
+	const inDeps = filterByDepartments(events, departments);
 	const sections = slugs
-		.map((slug) => ({ category: categoryOf(slug), list: formatEvents(events?.[slug]) }))
+		.map((slug) => ({ category: categoryOf(slug), list: formatEvents(inDeps[slug]) }))
 		.filter((s) => s.category && s.list.length > 0);
 	const total = sections.reduce((n, s) => n + s.list.length, 0);
 
@@ -250,7 +263,7 @@ ${sections
 			(s) =>
 				`${s.category.label}\n${s.list.map((e) => `- ${dateLabel(e)} ${placeLabel(e)} : ${mandateLink(baseUrl, e.href, { id, category: s.category.slug })}`).join('\n')}`
 		),
-		textFooter({ baseUrl, token, categories })
+		textFooter({ baseUrl, token, categories, departments })
 	].join('\n\n');
 
 	return {
@@ -260,7 +273,7 @@ ${sections
 			preheader: intro,
 			title: subject,
 			content,
-			footerHtml: footer({ baseUrl, token, categories })
+			footerHtml: footer({ baseUrl, token, categories, departments })
 		}),
 		text
 	};
@@ -293,7 +306,15 @@ export function alertSubject(sections) {
  *   changed: string[], newEvents: Record<string, any[]>, knownEvents: Record<string, any[]>
  * }} p `categories` : disciplines de l'abonné ; `changed` : celles à présenter.
  */
-export function alertEmail({ baseUrl, token, categories, changed, newEvents, knownEvents }) {
+export function alertEmail({
+	baseUrl,
+	token,
+	categories,
+	departments,
+	changed,
+	newEvents,
+	knownEvents
+}) {
 	const id = activityId(token);
 	const sections = sanitizeCategories(changed)
 		.map((slug) => ({
@@ -341,7 +362,7 @@ ${s.known > 0 ? note(knownLine(s)) : '<div style="height:16px;line-height:16px;f
 				.filter(Boolean)
 				.join('\n')
 		),
-		textFooter({ baseUrl, token, categories })
+		textFooter({ baseUrl, token, categories, departments })
 	].join('\n\n');
 
 	return {
@@ -351,7 +372,7 @@ ${s.known > 0 ? note(knownLine(s)) : '<div style="height:16px;line-height:16px;f
 			preheader: subject,
 			title: subject,
 			content,
-			footerHtml: footer({ baseUrl, token, categories })
+			footerHtml: footer({ baseUrl, token, categories, departments })
 		}),
 		text
 	};
@@ -359,10 +380,10 @@ ${s.known > 0 ? note(knownLine(s)) : '<div style="height:16px;line-height:16px;f
 
 /**
  * Message de l'administrateur à ses abonnés (nouveautés du service).
- * @param {{ baseUrl: string, token: string, categories: string[], subject: string, body: string }} p
+ * @param {{ baseUrl: string, token: string, categories: string[], departments?: string[], subject: string, body: string }} p
  *   `body` : texte mis en forme avec la syntaxe de richText.js.
  */
-export function announcementEmail({ baseUrl, token, categories, subject, body }) {
+export function announcementEmail({ baseUrl, token, categories, departments, subject, body }) {
 	const html = richTextToHtml(body, {
 		p: `margin:0 0 16px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.text2};`,
 		ul: `margin:0 0 16px;padding-left:22px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.text2};`,
@@ -382,8 +403,8 @@ ${html}
 			preheader: text.split('\n')[0].slice(0, 140),
 			title: subject,
 			content,
-			footerHtml: footer({ baseUrl, token, categories })
+			footerHtml: footer({ baseUrl, token, categories, departments })
 		}),
-		text: `${subject}\n\n${text}\n\n${textFooter({ baseUrl, token, categories })}`
+		text: `${subject}\n\n${text}\n\n${textFooter({ baseUrl, token, categories, departments })}`
 	};
 }

@@ -144,6 +144,11 @@
 										<span class="pill" style="color: {c.color}; background: {c.bg}">{c.short}</span>
 									{/each}
 								</div>
+								{#if s.departments.length}
+									<div class="deps" title="Départements choisis">
+										Dép. {s.departments.join(', ')}
+									</div>
+								{/if}
 							</td>
 							<td>
 								<span class="status status-{s.status}">{st?.label ?? s.status}</span>
@@ -343,6 +348,11 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem;
+	}
+	.deps {
+		margin-top: 0.25rem;
+		font-size: 0.75rem;
+		color: var(--na-muted);
 	}
 	.pill {
 		padding: 0.125rem 0.5rem;

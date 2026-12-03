@@ -63,6 +63,7 @@ export const load = async ({ url }) => {
 				baseUrl: base,
 				token,
 				categories: sanitizeCategories(subscriber.categories),
+				departments: subscriber.departments,
 				events: content
 			})
 		});

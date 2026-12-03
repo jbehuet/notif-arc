@@ -8,12 +8,14 @@
 		subject: 'NotifArc fait peau neuve',
 		body: `Bonjour,
 
-NotifArc vient de changer de look, et ce n’est qu’un début. Voici ce qui change pour vous :
+NotifArc vient de changer de look. Voici ce qui change pour vous :
 - un site plus lisible, sur ordinateur comme sur mobile ;
 - des emails plus clairs : l’objet indique les nouveaux mandats et leur ville ;
-- une page de préférences pour changer vos disciplines à tout moment.
+- **nouveau** : choisissez vos départements pour ne recevoir que les mandats qui vous intéressent.
 
-**Bientôt** : un filtre par département et un récapitulatif hebdomadaire, pour ceux qui préfèrent un seul email par semaine.
+Pour choisir vos départements ou changer vos disciplines, utilisez le bouton « Gérer mes préférences » en bas de cet email.
+
+**Bientôt** : un récapitulatif hebdomadaire, pour ceux qui préfèrent un seul email par semaine.
 
 Une idée, une remarque ? Répondez simplement à cet email.
 

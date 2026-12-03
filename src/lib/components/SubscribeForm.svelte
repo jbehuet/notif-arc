@@ -2,8 +2,10 @@
 	import { CATEGORIES } from '$lib/shared/categories.js';
 	import DisciplinePicker from './DisciplinePicker.svelte';
 	import LeaguePicker from './LeaguePicker.svelte';
+	import DepartmentPicker from './DepartmentPicker.svelte';
 
 	let selected = $state(CATEGORIES.filter((c) => !c.disabled).map((c) => c.slug));
+	let departments = $state([]);
 	let email = $state('');
 	let honey = $state('');
 	let message = $state('');
@@ -23,7 +25,7 @@
 			const res = await fetch('/api/subscribe', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ email, categories: selected, honey })
+				body: JSON.stringify({ email, categories: selected, departments, honey })
 			});
 			const result = await res.json().catch(() => null);
 			ok = res.ok;
@@ -44,6 +46,7 @@
 
 	<LeaguePicker />
 	<DisciplinePicker bind:selected />
+	<DepartmentPicker bind:selected={departments} />
 
 	<div class="email">
 		<label for="subscribe-email">Adresse email</label>
