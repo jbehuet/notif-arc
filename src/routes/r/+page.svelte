@@ -1,13 +1,15 @@
 <script>
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { safeRedirectTarget } from '$lib/utils/redirect.js';
 
-	let to;
+	let to = '/';
 	let event;
 
 	onMount(async () => {
 		const params = page.url.searchParams;
-		to = params.get('to');
+		// Seuls les liens vers crnata.fr sont suivis ; sinon retour à l'accueil.
+		to = safeRedirectTarget(params.get('to')) ?? '/';
 		event = params.get('event') ?? 'email_click';
 
 		if (typeof window.umami !== 'undefined') {
@@ -19,8 +21,7 @@
 		}
 
 		setTimeout(() => {
-			if (to) window.location.href = to;
-			else window.location.href = '/';
+			window.location.href = to;
 		}, 200);
 	});
 </script>
