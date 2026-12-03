@@ -2,8 +2,9 @@
 import fetch from 'node-fetch';
 import * as cheerio from 'cheerio';
 import { getStore } from '@netlify/blobs';
-import { CRNATA_URLS } from '../../src/lib/shared/categories.js';
-import { alertEmail } from '../../src/lib/shared/emailTemplates.js';
+import { CATEGORIES, CRNATA_URLS } from '../../src/lib/shared/categories.js';
+import { alertEmail, monitorEmail } from '../../src/lib/shared/emailTemplates.js';
+import { nextMonitorState, suspiciousResult } from '../../src/lib/shared/monitor.js';
 import { filterByDepartments, sanitizeDepartments } from '../../src/lib/shared/departments.js';
 import { SubscribersStore } from '../../src/lib/shared/subscribersStore.js';
 import { EventsStore } from '../../src/lib/shared/eventsStore.js';
@@ -32,16 +33,32 @@ function nowFR() {
 	return new Date().toLocaleString('fr-FR', { timeZone: process.env.LOCAL_TZ || 'Europe/Paris' });
 }
 
+const FETCH_TIMEOUT = 20_000; // par page
+const MAX_PAGES = 20;
+
 async function scrapePaginated(startUrl) {
 	let url = startUrl;
 	const events = [];
+	const seen = new Set();
 
 	while (url) {
-		const res = await fetch('https://www.crnata.fr' + url, {
-			headers: { 'User-Agent': 'NotifArc Netlify Cron' }
-		});
+		if (seen.has(url) || seen.size >= MAX_PAGES) break; // pagination en boucle
+		seen.add(url);
+		let res;
+		try {
+			res = await fetch('https://www.crnata.fr' + url, {
+				headers: { 'User-Agent': 'NotifArc Netlify Cron' },
+				signal: AbortSignal.timeout(FETCH_TIMEOUT)
+			});
+		} catch (e) {
+			throw new Error(
+				e?.name === 'TimeoutError' || e?.name === 'AbortError'
+					? `crnata.fr ne répond pas (délai de ${FETCH_TIMEOUT / 1000} s dépassé)`
+					: `crnata.fr injoignable (${e?.message ?? e})`
+			);
+		}
 		if (!res.ok) {
-			throw new Error(`Fetch ${res.status} @ ${url}`);
+			throw new Error(`crnata.fr a répondu ${res.status}`);
 		}
 
 		const html = await res.text();
@@ -66,6 +83,65 @@ async function scrapePaginated(startUrl) {
 		url = $('a.next.page-numbers').attr('href') || null;
 	}
 	return events;
+}
+
+const categoryLabel = (slug) =>
+	slug === '_run' ? 'Tâche complète' : (CATEGORIES.find((c) => c.slug === slug)?.label ?? slug);
+
+/**
+ * Met à jour l'état de surveillance (monitor.json) et prévient l'administrateur par email
+ * au premier échec, puis au plus une fois par 24 h, et quand tout est rétabli.
+ * Ne doit jamais faire échouer la tâche.
+ */
+async function notifyAdmin(store, failures) {
+	try {
+		const previous = (await store.get('monitor.json', { type: 'json' })) ?? {};
+		const { state, notify } = nextMonitorState(previous, failures);
+		await store.set('monitor.json', JSON.stringify(state));
+		const to = String(process.env.ADMIN_EMAIL || '').trim();
+		if (!notify || !to) return;
+		const fmt = (ms) =>
+			new Date(ms).toLocaleString('fr-FR', {
+				timeZone: process.env.LOCAL_TZ || 'Europe/Paris',
+				dateStyle: 'short',
+				timeStyle: 'short'
+			});
+		const res = await mailer.send({
+			from: process.env.RESEND_FROM,
+			to: [to],
+			...monitorEmail({
+				baseUrl: SITE_URL,
+				kind: notify === 'recovered' ? 'recovered' : 'alert',
+				failures: Object.entries(state.failing).map(([c, f]) => ({
+					label: categoryLabel(c),
+					message: f.message,
+					since: fmt(f.since)
+				}))
+			})
+		});
+		console.log(`Alerte admin (${notify}) : ${res.status}`);
+	} catch (e) {
+		console.error('Alerte admin impossible :', e);
+	}
+}
+
+/** Échec de toute la tâche (erreur inattendue) : journal + alerte admin. */
+export async function reportCrash(error) {
+	const message = String(error?.message ?? error).slice(0, 300);
+	console.error('Erreur générale :', error);
+	try {
+		const store = getStore({
+			name: runtime.storeName,
+			siteID: process.env.NETLIFY_SITE_ID,
+			token: process.env.NETLIFY_AUTH_TOKEN
+		});
+		await new LogsStore(store, `logs/${Date.now()}.json`).write({
+			traces: [`${nowFR()} - Erreur [_run] : ${message}`]
+		});
+		await notifyAdmin(store, { _run: message });
+	} catch (e) {
+		console.error('Journal de l’erreur impossible :', e);
+	}
 }
 
 export async function runCheck({ dryRun = false }) {
@@ -102,10 +178,14 @@ export async function runCheck({ dryRun = false }) {
 		}
 	}
 
-	const results = await Promise.all(
+	// Une discipline en échec n'empêche pas les autres : on garde ses mandats connus
+	// (sinon ils seraient tous redétectés comme nouveaux au retour) et on alerte l'admin.
+	const settled = await Promise.allSettled(
 		categories.map(async (category) => {
 			const lastEvents = await scrapePaginated(CRNATA_URLS[category]);
 			const prevEvents = events[category] || [];
+			const suspicious = suspiciousResult(prevEvents, lastEvents);
+			if (suspicious) throw new Error(suspicious);
 
 			const prevUrls = new Set(prevEvents.map((e) => e.href));
 			const newEvents = lastEvents.filter((e) => !prevUrls.has(e.href));
@@ -115,10 +195,27 @@ export async function runCheck({ dryRun = false }) {
 		})
 	);
 
-	for (const { category, lastEvents, newEvents, knowEvents } of results) {
-		allEventsByCategory[category] = lastEvents;
-		newEventsByCategories[category] = newEvents;
-		knowEventsByCategories[category] = knowEvents;
+	const failures = {};
+	settled.forEach((r, i) => {
+		const category = categories[i];
+		if (r.status === 'fulfilled') {
+			const { lastEvents, newEvents, knowEvents } = r.value;
+			allEventsByCategory[category] = lastEvents;
+			newEventsByCategories[category] = newEvents;
+			knowEventsByCategories[category] = knowEvents;
+		} else {
+			const message = String(r.reason?.message ?? r.reason).slice(0, 300);
+			failures[category] = message;
+			allEventsByCategory[category] = events[category] || [];
+			newEventsByCategories[category] = [];
+			knowEventsByCategories[category] = events[category] || [];
+			console.error(`Erreur [${category}] : ${message}`);
+			log.traces.push(`${ts} - Erreur [${category}] : ${message}`);
+		}
+	});
+
+	if (!dryRun) {
+		await notifyAdmin(STORE, failures);
 	}
 
 	// Met à jour le store

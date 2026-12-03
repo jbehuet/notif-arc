@@ -408,3 +408,63 @@ ${html}
 		text: `${subject}\n\n${text}\n\n${textFooter({ baseUrl, token, categories, departments })}`
 	};
 }
+
+const MONITOR_FOOTER = 'Email automatique de surveillance NotifArc, envoyé à l’administrateur.';
+
+/**
+ * Email à l'administrateur : vérification CRNATA en échec, ou rétablie.
+ * @param {{ baseUrl: string, kind: 'alert' | 'recovered', failures?: { label: string, message: string, since: string }[] }} p
+ */
+export function monitorEmail({ baseUrl, kind, failures = [] }) {
+	const adminUrl = `${baseUrl}/admin/events`;
+	if (kind === 'recovered') {
+		const subject = 'NotifArc : vérification CRNATA rétablie';
+		const intro =
+			'Le dernier passage a lu toutes les disciplines sans erreur. Les alertes reprennent normalement.';
+		return {
+			subject,
+			html: layout({
+				baseUrl,
+				preheader: intro,
+				title: subject,
+				content: `${heading('Vérification rétablie')}\n${paragraph(escapeHtml(intro), { margin: '0 0 24px' })}\n${button(adminUrl, 'Voir les mandats')}\n<div style="height:20px;"></div>`,
+				footerHtml: MONITOR_FOOTER
+			}),
+			text: `Vérification rétablie\n\n${intro}\n\n${adminUrl}`
+		};
+	}
+
+	const subject = `NotifArc : échec de la vérification CRNATA (${failures.map((f) => f.label).join(', ')})`;
+	const intro =
+		'La vérification automatique n’a pas pu lire ces disciplines. Tant que le problème dure, les abonnés ne reçoivent pas d’alerte pour elles. Les mandats déjà connus sont conservés.';
+	const rows = failures
+		.map(
+			(f) => `<tr>
+<td valign="top" style="padding:8px 0;border-top:1px solid ${C.border};font-family:${FONT};font-size:14px;font-weight:600;color:${C.ink};white-space:nowrap;">${escapeHtml(f.label)}</td>
+<td valign="top" style="padding:8px 0 8px 14px;border-top:1px solid ${C.border};font-family:${FONT};font-size:14px;color:${C.text2};">${escapeHtml(f.message)}<br /><span style="font-size:12px;color:${C.muted};">depuis le ${escapeHtml(f.since)}</span></td>
+</tr>`
+		)
+		.join('');
+	const content = `${heading('Échec de la vérification CRNATA')}
+${paragraph(escapeHtml(intro), { margin: '0 0 16px' })}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;">${rows}</table>
+${paragraph('Si crnata.fr a changé sa mise en page, le code de lecture est à adapter. Prochain rappel dans 24 h si le problème continue.', { color: C.muted, size: 13, margin: '0 0 20px' })}
+${button(adminUrl, 'Voir les dernières vérifications')}
+<div style="height:20px;"></div>`;
+	return {
+		subject,
+		html: layout({
+			baseUrl,
+			preheader: intro,
+			title: subject,
+			content,
+			footerHtml: MONITOR_FOOTER
+		}),
+		text: [
+			'Échec de la vérification CRNATA',
+			intro,
+			failures.map((f) => `- ${f.label} : ${f.message} (depuis le ${f.since})`).join('\n'),
+			`Dernières vérifications : ${adminUrl}`
+		].join('\n\n')
+	};
+}
