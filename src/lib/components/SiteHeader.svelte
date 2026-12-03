@@ -8,7 +8,7 @@
 <header class="site-header">
 	<div class="inner">
 		<a href={resolve('/')} class="brand">
-			<img src="/notif-arc-logo-512.png" alt="" width="36" height="36" />
+			<img src="/notif-arc-logo-512.png" alt="" width="56" height="56" />
 			<span>NotifArc</span>
 		</a>
 		<nav aria-label="Navigation principale">
@@ -36,15 +36,18 @@
 	.brand {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.25rem;
 		text-decoration: none;
-		color: var(--na-ink);
+		color: var(--na-brand);
+	}
+	.brand:hover {
+		color: var(--na-brand);
 	}
 	.brand span {
 		font-family: var(--na-font-title);
 		font-weight: 700;
-		font-size: 1.375rem;
-		letter-spacing: -0.01em;
+		font-size: 2rem;
+		line-height: 1;
 	}
 	nav {
 		display: flex;
@@ -69,8 +72,12 @@
 		.inner {
 			padding: 0.625rem 1rem;
 		}
+		.brand img {
+			width: 44px;
+			height: 44px;
+		}
 		.brand span {
-			font-size: 1.25rem;
+			font-size: 1.625rem;
 		}
 		nav a {
 			display: none;
