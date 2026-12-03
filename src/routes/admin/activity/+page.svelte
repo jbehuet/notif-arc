@@ -64,7 +64,7 @@
 			{:else}
 				<BarChart items={data.weeks} title="Clics par semaine" unit="clics" unitOne="clic" />
 			{/if}
-			<h3>Répartition par discipline</h3>
+			<h3>Clics par discipline</h3>
 			<ul class="cats">
 				{#each data.clicksByCategory as c (c.slug)}
 					<li>
@@ -92,6 +92,23 @@
 					unitOne="inscription"
 				/>
 			{/if}
+			<h3>Abonnés confirmés par discipline</h3>
+			<ul class="cats">
+				{#each data.followersByCategory as c (c.slug)}
+					<li>
+						<span class="cat-label">{c.label}</span>
+						<span class="cat-bar" aria-hidden="true">
+							<span
+								style="width: {data.active.confirmed
+									? (c.count / data.active.confirmed) * 100
+									: 0}%"
+							></span>
+						</span>
+						<strong>{c.count}</strong>
+					</li>
+				{/each}
+			</ul>
+			<p class="note">Un abonné peut suivre plusieurs disciplines.</p>
 		</section>
 	</div>
 </div>
@@ -203,6 +220,11 @@
 		align-items: center;
 		gap: 0.75rem;
 		margin: 0;
+	}
+	.note {
+		margin: 0.5rem 0 0;
+		font-size: 0.75rem;
+		color: var(--na-muted);
 	}
 	.cat-bar {
 		height: 8px;

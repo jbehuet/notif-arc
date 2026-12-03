@@ -1,6 +1,6 @@
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { CATEGORIES } from '$lib/shared/categories.js';
+import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
 import { loadClicks } from '$lib/server/activity.js';
 import { activityStats } from '$lib/shared/activityStats.js';
 import { INACTIVE_DAYS } from '$lib/shared/activity.js';
@@ -37,6 +37,13 @@ export const load = async () => {
 		})),
 		weeksTotal: stats.weeks.reduce((n, w) => n + w.count, 0),
 		months: stats.months,
+		followersByCategory: CATEGORIES.map((c) => ({
+			slug: c.slug,
+			label: c.label,
+			count: subscribers.filter(
+				(s) => s.status === 'confirmed' && sanitizeCategories(s.categories).includes(c.slug)
+			).length
+		})),
 		monthsTotal: stats.months.reduce((n, m) => n + m.count, 0)
 	};
 };
