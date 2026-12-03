@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PROD_STORE, STAGING_STORE, resolveRuntimeConfig } from './runtimeConfig.js';
+import {
+	PROD_STORE,
+	STAGING_STORE,
+	buildTimeConfig,
+	resolveRuntimeConfig
+} from './runtimeConfig.js';
 
 describe('resolveRuntimeConfig', () => {
 	it('production sans configuration : comportement actuel (store de prod, envoi réel)', () => {
@@ -31,5 +36,30 @@ describe('resolveRuntimeConfig', () => {
 		expect(
 			resolveRuntimeConfig({ context: 'deploy-preview', storeName: 'notif-arc-dev' }).storeName
 		).toBe('notif-arc-dev');
+	});
+});
+
+describe('buildTimeConfig', () => {
+	it('reprend le contexte Netlify', () => {
+		expect(buildTimeConfig({ CONTEXT: 'production' })).toEqual({
+			context: 'production',
+			previewStore: ''
+		});
+		expect(buildTimeConfig({})).toEqual({ context: 'dev', previewStore: '' });
+	});
+
+	it('preview « /preview » : jamais la production, même si CONTEXT=production', () => {
+		const build = buildTimeConfig({
+			CONTEXT: 'production',
+			NOTIFARC_PREVIEW_STORE: 'notif-arc-pr-12'
+		});
+		expect(build).toEqual({ context: 'preview-donnees-prod', previewStore: 'notif-arc-pr-12' });
+		expect(
+			resolveRuntimeConfig({
+				context: build.context,
+				storeName: build.previewStore,
+				emailMode: 'send'
+			})
+		).toMatchObject({ isProduction: false, storeName: 'notif-arc-pr-12', emailMode: 'log' });
 	});
 });
