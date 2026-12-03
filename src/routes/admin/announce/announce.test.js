@@ -91,6 +91,26 @@ describe('message aux abonnés', () => {
 		expect(saved).toMatchObject({ status: 'sent', sent: 2, recipients: 2 });
 	});
 
+	it('envoi refusé si l’objet contient encore « test »', async () => {
+		for (const subject of [
+			'[TEST] NotifArc fait peau neuve',
+			'[Test] Nouveautés',
+			'Test nouveautés'
+		]) {
+			const res = await post('send', { ...message, subject, id: ID, confirm: 'on' });
+			expect(res.status).toBe(400);
+		}
+		expect(state.emails).toHaveLength(0);
+		// « Testez » ou « contest » ne bloquent pas.
+		const ok = await post('send', {
+			...message,
+			subject: 'Testez le filtre',
+			id: ID,
+			confirm: 'on'
+		});
+		expect(ok.message).toContain('Message envoyé');
+	});
+
 	it('envoi filtré par discipline', async () => {
 		await post('send', { ...message, id: ID, confirm: 'on', categories: ['nature'] });
 		expect(state.emails.map((e) => e.body.to)).toEqual(['b@x.fr']);

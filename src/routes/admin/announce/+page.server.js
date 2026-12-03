@@ -106,6 +106,11 @@ export const actions = {
 		if (error) return fail(400, { error, values });
 		if (!CAMPAIGN_ID_RE.test(id))
 			return fail(400, { error: 'Formulaire expiré, rechargez la page.', values });
+		if (/\[\s*test\s*\]|^\s*test\b/i.test(values.subject))
+			return fail(400, {
+				error: 'L’objet contient encore « test ». Corrigez-le avant l’envoi aux abonnés.',
+				values
+			});
 		if (data.get('confirm') !== 'on')
 			return fail(400, { error: 'Cochez la case de confirmation avant l’envoi.', values });
 

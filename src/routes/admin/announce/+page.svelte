@@ -50,6 +50,8 @@ Jérôme, pour NotifArc`
 		body = TEMPLATE.body;
 	}
 
+	const testInSubject = $derived(/\[\s*test\s*\]|^\s*test\b/i.test(subject));
+
 	const submit =
 		() =>
 		({ action }) => {
@@ -145,17 +147,20 @@ Jérôme, pour NotifArc`
 			<div class="send">
 				<label class="confirm">
 					<input type="checkbox" name="confirm" bind:checked={confirmed} />
-					J’ai vérifié l’email de test et je veux envoyer ce message à {count}
-					abonné{count > 1 ? 's' : ''}.
+					J’ai vérifié l’email de test et je veux envoyer à {count}
+					abonné{count > 1 ? 's' : ''} le message « <strong>{subject || '…'}</strong> ».
 				</label>
 				<button
 					type="submit"
 					formaction="?/send"
 					class="na-btn"
-					disabled={busy !== '' || !confirmed || !tested || count === 0}
+					disabled={busy !== '' || !confirmed || !tested || count === 0 || testInSubject}
 				>
 					{busy === 'send' ? 'Envoi en cours…' : `Envoyer à ${count} abonné${count > 1 ? 's' : ''}`}
 				</button>
+				{#if testInSubject}
+					<p class="help warn">L’objet contient « test » : corrigez-le avant l’envoi.</p>
+				{/if}
 				{#if !tested}
 					<p class="help">Envoyez-vous d’abord un test pour débloquer l’envoi.</p>
 				{/if}
