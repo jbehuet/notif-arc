@@ -69,3 +69,97 @@ body {
 	font-size: 0.875rem;
 	text-align: center;
 }
+
+/* --- Éléments communs du nouveau design ---------------------------------- */
+
+.na-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	// Boutons de même largeur, quel que soit leur texte.
+	> .na-btn,
+	> .na-btn-secondary,
+	> .na-btn-danger {
+		flex: 0 1 17rem;
+		white-space: nowrap;
+		width: auto;
+	}
+}
+
+.na-btn,
+.na-btn-secondary,
+.na-btn-danger {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	min-height: 3.25rem;
+	margin: 0;
+	padding: 0 1.5rem;
+	border-radius: 12px;
+	font-size: 1rem;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.na-btn {
+	border: 0;
+	background: var(--na-teal);
+	color: #fff;
+	&:hover {
+		background: var(--na-teal-dark);
+		color: #fff;
+	}
+}
+
+.na-btn-secondary {
+	border: 1px solid var(--na-border-strong);
+	background: #fff;
+	color: var(--na-ink);
+	font-weight: 500;
+	&:hover {
+		border-color: var(--na-muted);
+		color: var(--na-ink);
+	}
+}
+
+.na-btn-danger {
+	border: 0;
+	background: #a8361b;
+	color: #fff;
+	&:hover {
+		background: #8a2a12;
+		color: #fff;
+	}
+}
+
+.na-message {
+	margin: 0;
+	padding: 0.75rem 0.875rem;
+	border-radius: 10px;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+	&.ok {
+		background: #e2f2e8;
+		color: #1f5e40;
+	}
+	&.ko {
+		background: #fbe9e4;
+		color: #8a2a12;
+	}
+	&.info {
+		background: #fff3cd;
+		color: #5c4400;
+	}
+}
+
+@media (max-width: 720px) {
+	.na-actions > .na-btn,
+	.na-actions > .na-btn-secondary,
+	.na-actions > .na-btn-danger {
+		flex: 1 1 100%;
+		width: 100%;
+	}
+}
