@@ -9,6 +9,7 @@ export const CRNATA_URLS = {
 export const CATEGORIES = [
 	{
 		slug: 'tir18m',
+		short: '18m',
 		color: '#2B6F71',
 		bg: '#E3EFEE',
 		label: 'Tir à 18m',
@@ -18,6 +19,7 @@ export const CATEGORIES = [
 	},
 	{
 		slug: 'tae_50_70',
+		short: 'Extérieur',
 		color: '#8A5508',
 		bg: '#FBEFD9',
 		label: 'Tir extérieur',
@@ -27,6 +29,7 @@ export const CATEGORIES = [
 	},
 	{
 		slug: 'campagne',
+		short: 'Campagne',
 		color: '#3E7A3A',
 		bg: '#E5F1E3',
 		label: 'Tir campagne',
@@ -36,6 +39,7 @@ export const CATEGORIES = [
 	},
 	{
 		slug: 'nature',
+		short: 'Nature',
 		color: '#7A5634',
 		bg: '#F1E9E0',
 		label: 'Nature',
@@ -45,6 +49,7 @@ export const CATEGORIES = [
 	},
 	{
 		slug: 'tir3d',
+		short: '3D',
 		color: '#5B4E9A',
 		bg: '#ECE9F7',
 		label: 'Tir 3D',
