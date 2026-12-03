@@ -3,11 +3,13 @@
 	import DisciplinePicker from '$lib/components/DisciplinePicker.svelte';
 	import Panel from '$lib/components/Panel.svelte';
 	import LeaguePicker from '$lib/components/LeaguePicker.svelte';
+	import DepartmentPicker from '$lib/components/DepartmentPicker.svelte';
 
 	let { data } = $props();
 
 	const user = data.user;
 	let selected = $state([...(user?.categories ?? [])]);
+	let departments = $state([...(user?.departments ?? [])]);
 	let honey = $state('');
 	let message = $state('');
 	let ok = $state(false);
@@ -26,7 +28,13 @@
 			const res = await fetch('/api/preferences', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ email: user.email, token: user.token, categories: selected, honey })
+				body: JSON.stringify({
+					email: user.email,
+					token: user.token,
+					categories: selected,
+					departments,
+					honey
+				})
 			});
 			const result = await res.json().catch(() => null);
 			ok = res.ok;
@@ -64,6 +72,7 @@
 		<form onsubmit={submit} oninput={() => (message = '')}>
 			<LeaguePicker legend="Ligue suivie" />
 			<DisciplinePicker bind:selected legend="Disciplines suivies" />
+			<DepartmentPicker bind:selected={departments} open={(user.departments ?? []).length > 0} />
 
 			<!-- Champ piège anti-robot, invisible -->
 			<input

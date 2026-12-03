@@ -6,6 +6,7 @@ import { Bucket } from '$lib/utils/bucket.js';
 import { SECRET_KEY, APP_BASE_URL, RESEND_FROM } from '$env/static/private';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { sanitizeCategories } from '$lib/shared/categories.js';
+import { sanitizeDepartments } from '$lib/shared/departments.js';
 import { confirmationEmail } from '$lib/shared/emailTemplates.js';
 
 export const POST = async ({ request, url }) => {
@@ -42,6 +43,7 @@ export const POST = async ({ request, url }) => {
 		email: clean,
 		status: 'pending',
 		categories,
+		departments: sanitizeDepartments(body.departments),
 		ts: Date.now()
 	});
 

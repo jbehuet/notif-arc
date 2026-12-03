@@ -8,6 +8,7 @@ import { CATEGORIES, sanitizeCategories } from './categories.js';
 import { formatEvents } from './eventFormat.js';
 import { LEAGUES } from './leagues.js';
 import { activityId } from './activity.js';
+import { departmentsLabel, filterByDepartments } from './departments.js';
 
 const C = {
 	ink: '#12232B',
@@ -122,7 +123,7 @@ function link(href, label, color = C.teal) {
  * Pied de page. Avec un abonné (token), rappelle ses disciplines et donne les liens de
  * gestion ; sans (email de confirmation), seulement la mention du projet.
  */
-function footer({ baseUrl, token, categories }) {
+function footer({ baseUrl, token, categories, departments }) {
 	if (!token) {
 		return `NotifArc - Projet indépendant.<br />Une question ? Répondez simplement à cet email.`;
 	}
@@ -132,6 +133,7 @@ function footer({ baseUrl, token, categories }) {
 	const t = encodeURIComponent(token);
 	return `Une suggestion ? Répondez simplement à cet email.<br />
 ${labels.length ? `Disciplines suivies : ${escapeHtml(labels.join(', '))} (${escapeHtml(LEAGUE.label)}).<br />` : ''}
+${departmentsLabel(departments) ? `Départements : ${escapeHtml(departmentsLabel(departments))}.<br />` : ''}
 ${link(`${baseUrl}/preferences?t=${t}`, 'Gérer mes préférences')}&nbsp;&nbsp;&nbsp;${link(`${baseUrl}/unsubscribe?t=${t}`, 'Se désinscrire', C.danger)}`;
 }
 
@@ -175,7 +177,7 @@ ${footerHtml}
 </html>`;
 }
 
-function textFooter({ baseUrl, token, categories }) {
+function textFooter({ baseUrl, token, categories, departments }) {
 	if (!token) return 'NotifArc - Projet indépendant.';
 	const labels = sanitizeCategories(categories)
 		.map((s) => categoryOf(s)?.label)
@@ -183,6 +185,7 @@ function textFooter({ baseUrl, token, categories }) {
 	const t = encodeURIComponent(token);
 	return [
 		labels.length ? `Disciplines suivies : ${labels.join(', ')} (${LEAGUE.label}).` : '',
+		departmentsLabel(departments) ? `Départements : ${departmentsLabel(departments)}.` : '',
 		`Gérer mes préférences : ${baseUrl}/preferences?t=${t}`,
 		`Se désinscrire : ${baseUrl}/unsubscribe?t=${t}`
 	]
@@ -219,11 +222,12 @@ ${paragraph('Si vous n’êtes pas à l’origine de cette demande, ignorez simp
  * Email de bienvenue après confirmation, avec les mandats déjà en ligne.
  * @param {{ baseUrl: string, token: string, categories: string[], events: Record<string, any> }} p
  */
-export function welcomeEmail({ baseUrl, token, categories, events }) {
+export function welcomeEmail({ baseUrl, token, categories, departments, events }) {
 	const slugs = sanitizeCategories(categories);
 	const id = activityId(token);
+	const inDeps = filterByDepartments(events, departments);
 	const sections = slugs
-		.map((slug) => ({ category: categoryOf(slug), list: formatEvents(events?.[slug]) }))
+		.map((slug) => ({ category: categoryOf(slug), list: formatEvents(inDeps[slug]) }))
 		.filter((s) => s.category && s.list.length > 0);
 	const total = sections.reduce((n, s) => n + s.list.length, 0);
 
@@ -249,7 +253,7 @@ ${sections
 			(s) =>
 				`${s.category.label}\n${s.list.map((e) => `- ${dateLabel(e)} ${placeLabel(e)} : ${mandateLink(baseUrl, e.href, { id, category: s.category.slug })}`).join('\n')}`
 		),
-		textFooter({ baseUrl, token, categories })
+		textFooter({ baseUrl, token, categories, departments })
 	].join('\n\n');
 
 	return {
@@ -259,7 +263,7 @@ ${sections
 			preheader: intro,
 			title: subject,
 			content,
-			footerHtml: footer({ baseUrl, token, categories })
+			footerHtml: footer({ baseUrl, token, categories, departments })
 		}),
 		text
 	};
@@ -292,7 +296,15 @@ export function alertSubject(sections) {
  *   changed: string[], newEvents: Record<string, any[]>, knownEvents: Record<string, any[]>
  * }} p `categories` : disciplines de l'abonné ; `changed` : celles à présenter.
  */
-export function alertEmail({ baseUrl, token, categories, changed, newEvents, knownEvents }) {
+export function alertEmail({
+	baseUrl,
+	token,
+	categories,
+	departments,
+	changed,
+	newEvents,
+	knownEvents
+}) {
 	const id = activityId(token);
 	const sections = sanitizeCategories(changed)
 		.map((slug) => ({
@@ -340,7 +352,7 @@ ${s.known > 0 ? note(knownLine(s)) : '<div style="height:16px;line-height:16px;f
 				.filter(Boolean)
 				.join('\n')
 		),
-		textFooter({ baseUrl, token, categories })
+		textFooter({ baseUrl, token, categories, departments })
 	].join('\n\n');
 
 	return {
@@ -350,7 +362,7 @@ ${s.known > 0 ? note(knownLine(s)) : '<div style="height:16px;line-height:16px;f
 			preheader: subject,
 			title: subject,
 			content,
-			footerHtml: footer({ baseUrl, token, categories })
+			footerHtml: footer({ baseUrl, token, categories, departments })
 		}),
 		text
 	};

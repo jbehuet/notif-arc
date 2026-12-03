@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { sanitizeCategories } from '$lib/shared/categories.js';
+import { sanitizeDepartments } from '$lib/shared/departments.js';
 
 export const POST = async ({ request }) => {
 	const body = await request.json().catch(() => ({}));
@@ -30,6 +31,10 @@ export const POST = async ({ request }) => {
 	}
 
 	subscriber.categories = categories;
+	// Champ absent (ancienne page encore ouverte) : on garde le choix enregistré.
+	if (Array.isArray(body.departments)) {
+		subscriber.departments = sanitizeDepartments(body.departments);
+	}
 	await subscribersStore.createOrUpdate(subscriber);
 	return json({ message: 'Vos préférences ont bien été enregistrées.' });
 };
