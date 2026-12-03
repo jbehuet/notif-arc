@@ -33,11 +33,40 @@ describe('message aux abonnés', () => {
 		expect(recipients(SUBS, ['tir3d']).map((s) => s.email)).toEqual(['b@x.fr']);
 	});
 
-	it('test : un seul email, à l’administrateur', async () => {
+	it('test : un seul email, à l’administrateur, pied de page d’exemple s’il n’est pas abonné', async () => {
 		const res = await post('test', message);
 		expect(res.tested).toBe(true);
 		expect(state.emails.map((e) => e.body.to)).toEqual([['admin@x.fr']]);
 		expect(state.emails[0].body.subject).toBe('[Test] NotifArc fait peau neuve');
+		expect(state.emails[0].body.html).toContain(
+			'Tir à 18m, Tir extérieur, Tir campagne, Nature, Tir 3D'
+		);
+		expect(res.message).toContain('pas abonnée');
+	});
+
+	it('test : avec les vraies préférences si l’administrateur est abonné', async () => {
+		reset({
+			'subscribers.json': [
+				...SUBS,
+				{
+					email: 'admin@x.fr',
+					status: 'confirmed',
+					token: 'tadmin',
+					categories: ['tir18m', 'tae_50_70', 'campagne'],
+					departments: ['33']
+				}
+			]
+		});
+		const res = await post('test', message);
+		const html = state.emails[0].body.html;
+		expect(html).toContain('Tir à 18m, Tir extérieur, Tir campagne');
+		expect(html).toContain('Départements : Gironde (33)');
+		expect(html).toContain('/preferences?t=tadmin');
+		expect(res.message).toContain('vos propres préférences');
+
+		const preview = await post('preview', message);
+		expect(preview.example).toBe(false);
+		expect(preview.previewHtml).toContain('/preferences?t=tadmin');
 	});
 
 	it('envoi refusé sans confirmation', async () => {

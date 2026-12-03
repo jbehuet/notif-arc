@@ -4,7 +4,7 @@
 // progression). L'identifiant vient du formulaire : un même formulaire envoyé deux fois
 // (double clic, nouvel essai du navigateur) n'envoie pas deux fois.
 
-import { sanitizeCategories } from '$lib/shared/categories.js';
+import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
 import { announcementEmail } from '$lib/shared/emailTemplates.js';
 
 const PREFIX = 'campaigns/';
@@ -37,15 +37,41 @@ const headersFor = (baseUrl, token) => ({
 	'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
 });
 
+/**
+ * Profil utilisé pour l'aperçu et l'email de test : l'abonné qui a l'adresse de
+ * l'administrateur s'il existe (vrais liens, vraies disciplines), sinon un exemple.
+ * @returns {{ token: string, categories: string[], departments: string[], example: boolean }}
+ */
+export function testProfile(subscribers, email) {
+	const me = subscribers.find(
+		(s) => s.email === String(email ?? '').toLowerCase() && s.status === 'confirmed' && s.token
+	);
+	if (me) {
+		return {
+			token: me.token,
+			categories: sanitizeCategories(me.categories),
+			departments: me.departments ?? [],
+			example: false
+		};
+	}
+	return {
+		token: 'exemple',
+		categories: CATEGORIES.filter((c) => !c.disabled).map((c) => c.slug),
+		departments: [],
+		example: true
+	};
+}
+
 /** Un exemplaire pour vérifier le rendu (à l'administrateur). */
-export async function sendTest({ mailer, from, baseUrl, to, subject, body }) {
+export async function sendTest({ mailer, from, baseUrl, to, subject, body, profile }) {
 	const res = await mailer.send({
 		from,
 		to: [to],
 		...announcementEmail({
 			baseUrl,
-			token: 'exemple',
-			categories: ['tir18m', 'nature'],
+			token: profile.token,
+			categories: profile.categories,
+			departments: profile.departments,
 			subject: `[Test] ${subject}`,
 			body
 		})

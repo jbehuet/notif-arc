@@ -12,6 +12,7 @@ import {
 	CAMPAIGN_ID_RE,
 	listCampaigns,
 	recipients,
+	testProfile,
 	sendCampaign,
 	sendTest
 } from '$lib/server/announce.js';
@@ -60,17 +61,19 @@ async function readForm(request) {
 }
 
 export const actions = {
-	preview: async ({ request, url }) => {
+	preview: async ({ request, url, locals }) => {
 		const { values, error } = await readForm(request);
 		if (error) return fail(400, { error, values });
+		const profile = testProfile(await new SubscribersStore(Bucket()).list(), locals.admin?.email);
 		const { html } = announcementEmail({
 			baseUrl: siteUrl(url, APP_BASE_URL),
-			token: 'exemple',
-			categories: ['tir18m', 'nature'],
+			token: profile.token,
+			categories: profile.categories,
+			departments: profile.departments,
 			subject: values.subject,
 			body: values.body
 		});
-		return { previewHtml: html, values };
+		return { previewHtml: html, values, example: profile.example };
 	},
 
 	test: async ({ request, url, locals }) => {
@@ -78,7 +81,9 @@ export const actions = {
 		if (error) return fail(400, { error, values });
 		const to = locals.admin?.email;
 		if (!to) return fail(400, { error: 'Adresse de l’administrateur inconnue.', values });
+		const profile = testProfile(await new SubscribersStore(Bucket()).list(), to);
 		const ok = await sendTest({
+			profile,
 			mailer,
 			from: RESEND_FROM,
 			baseUrl: siteUrl(url, APP_BASE_URL),
@@ -86,7 +91,13 @@ export const actions = {
 			...values
 		});
 		return ok
-			? { message: `Email de test envoyé à ${to}.`, tested: true, values }
+			? {
+					message: profile.example
+						? `Email de test envoyé à ${to}. Cette adresse n’est pas abonnée : le pied de page montre un exemple (toutes les disciplines, liens inactifs).`
+						: `Email de test envoyé à ${to}, avec vos propres préférences.`,
+					tested: true,
+					values
+				}
 			: fail(502, { error: 'L’envoi du test a échoué.', values });
 	},
 
