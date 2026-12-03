@@ -7,7 +7,8 @@
 	const links = [
 		{ href: '/admin/subscribers', label: 'Abonnés' },
 		{ href: '/admin/events', label: 'Mandats' },
-		{ href: '/admin/activity', label: 'Activité' }
+		{ href: '/admin/activity', label: 'Activité' },
+		{ href: '/admin/announce', label: 'Messages' }
 	];
 </script>
 

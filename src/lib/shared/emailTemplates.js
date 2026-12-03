@@ -9,6 +9,7 @@ import { formatEvents } from './eventFormat.js';
 import { LEAGUES } from './leagues.js';
 import { activityId } from './activity.js';
 import { departmentsLabel, filterByDepartments } from './departments.js';
+import { richTextToHtml, richTextToText } from './richText.js';
 
 const C = {
 	ink: '#12232B',
@@ -374,5 +375,36 @@ ${s.known > 0 ? note(knownLine(s)) : '<div style="height:16px;line-height:16px;f
 			footerHtml: footer({ baseUrl, token, categories, departments })
 		}),
 		text
+	};
+}
+
+/**
+ * Message de l'administrateur à ses abonnés (nouveautés du service).
+ * @param {{ baseUrl: string, token: string, categories: string[], departments?: string[], subject: string, body: string }} p
+ *   `body` : texte mis en forme avec la syntaxe de richText.js.
+ */
+export function announcementEmail({ baseUrl, token, categories, departments, subject, body }) {
+	const html = richTextToHtml(body, {
+		p: `margin:0 0 16px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.text2};`,
+		ul: `margin:0 0 16px;padding-left:22px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.text2};`,
+		li: 'margin:0 0 6px;',
+		a: `color:${C.teal};text-decoration:underline;`,
+		strong: `color:${C.ink};`
+	});
+	const text = richTextToText(body);
+	const content = `${heading(subject)}
+<div style="height:12px;line-height:12px;font-size:0;">&nbsp;</div>
+${html}
+<div style="height:8px;line-height:8px;font-size:0;">&nbsp;</div>`;
+	return {
+		subject,
+		html: layout({
+			baseUrl,
+			preheader: text.split('\n')[0].slice(0, 140),
+			title: subject,
+			content,
+			footerHtml: footer({ baseUrl, token, categories, departments })
+		}),
+		text: `${subject}\n\n${text}\n\n${textFooter({ baseUrl, token, categories, departments })}`
 	};
 }
