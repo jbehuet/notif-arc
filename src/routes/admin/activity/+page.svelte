@@ -52,8 +52,18 @@
 	<div class="grid">
 		<section class="box">
 			<h2>Clics par semaine</h2>
-			<p class="sub">12 dernières semaines, {data.weeksTotal} clics.</p>
-			<BarChart items={data.weeks} title="Clics par semaine" unit="clics" />
+			<p class="sub">
+				12 dernières semaines, {data.weeksTotal}
+				{data.weeksTotal > 1 ? 'clics' : 'clic'}.
+			</p>
+			{#if data.weeksTotal === 0}
+				<p class="empty">
+					Aucun clic sur la période. Les clics sont comptés à partir des emails envoyés après la
+					mise en place du suivi.
+				</p>
+			{:else}
+				<BarChart items={data.weeks} title="Clics par semaine" unit="clics" unitOne="clic" />
+			{/if}
 			<h3>Répartition par discipline</h3>
 			<ul class="cats">
 				{#each data.clicksByCategory as c (c.slug)}
@@ -72,7 +82,16 @@
 		<section class="box">
 			<h2>Inscriptions par mois</h2>
 			<p class="sub">Inscriptions confirmées, 12 derniers mois, {data.monthsTotal} au total.</p>
-			<BarChart items={data.months} title="Inscriptions confirmées par mois" unit="inscriptions" />
+			{#if data.monthsTotal === 0}
+				<p class="empty">Aucune inscription confirmée sur la période.</p>
+			{:else}
+				<BarChart
+					items={data.months}
+					title="Inscriptions confirmées par mois"
+					unit="inscriptions"
+					unitOne="inscription"
+				/>
+			{/if}
 		</section>
 	</div>
 </div>
@@ -152,6 +171,15 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
 		gap: 1.5rem;
+	}
+	.empty {
+		margin: 0;
+		padding: 2.5rem 1rem;
+		border-radius: 12px;
+		background: var(--na-bg);
+		text-align: center;
+		font-size: 0.875rem;
+		color: var(--na-muted);
 	}
 	h3 {
 		margin: 1.25rem 0 0.5rem;

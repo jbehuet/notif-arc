@@ -191,8 +191,7 @@
 		justify-content: space-between;
 		gap: 0.75rem;
 	}
-	h1,
-	h2 {
+	h1 {
 		color: var(--na-ink);
 	}
 	h1 {

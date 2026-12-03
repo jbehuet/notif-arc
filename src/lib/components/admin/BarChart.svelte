@@ -2,9 +2,9 @@
 	/**
 	 * Histogramme simple, une seule série. Survol : valeur de la barre ; tableau masqué
 	 * pour les lecteurs d'écran.
-	 * @type {{ items: { label: string, count: number, detail?: string }[], title: string, unit: string }}
+	 * @type {{ items: { label: string, count: number, detail?: string }[], title: string, unit: string, unitOne?: string }}
 	 */
-	let { items, title, unit } = $props();
+	let { items, title, unit, unitOne = unit } = $props();
 
 	const W = 640;
 	const H = 220;
@@ -69,20 +69,23 @@
 					H) *
 					100}%"
 			>
-				<strong>{item.count} {unit}</strong>
+				<strong>{item.count} {item.count > 1 ? unit : unitOne}</strong>
 				<span>{item.label}</span>
 				{#if item.detail}<span>{item.detail}</span>{/if}
 			</div>
 		{/if}
 	</div>
-	<table class="visually-hidden">
-		<caption>{title}</caption>
-		<tbody>
-			{#each items as item (item.label)}
-				<tr><th scope="row">{item.label}</th><td>{item.count}</td></tr>
-			{/each}
-		</tbody>
-	</table>
+	<!-- Masqué dans un conteneur : la légende d'un tableau échappe au masquage posé sur le tableau lui-même. -->
+	<div class="visually-hidden">
+		<table>
+			<caption>{title}</caption>
+			<tbody>
+				{#each items as item (item.label)}
+					<tr><th scope="row">{item.label}</th><td>{item.count}</td></tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 </figure>
 
 <style>
@@ -137,6 +140,7 @@
 	}
 	.visually-hidden {
 		position: absolute;
+		white-space: nowrap;
 		width: 1px;
 		height: 1px;
 		overflow: hidden;
