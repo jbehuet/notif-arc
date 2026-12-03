@@ -1,6 +1,7 @@
 <script>
 	import { CATEGORIES } from '$lib/shared/categories.js';
 	import DisciplinePicker from './DisciplinePicker.svelte';
+	import LeaguePicker from './LeaguePicker.svelte';
 
 	let selected = $state(CATEGORIES.filter((c) => !c.disabled).map((c) => c.slug));
 	let email = $state('');
@@ -39,17 +40,9 @@
 </script>
 
 <form class="subscribe" onsubmit={submit} oninput={() => (message = '')}>
-	<div class="head">
-		<div>
-			<h2>Recevoir les alertes</h2>
-			<p>
-				Mandats de la ligue Nouvelle-Aquitaine, publiés sur
-				<a href="https://www.crnata.fr" rel="external">crnata.fr</a>
-			</p>
-		</div>
-		<img src="/logo-nouvelle-aquitaine.png" alt="Région Nouvelle-Aquitaine" width="120" />
-	</div>
+	<h2>Recevoir les alertes</h2>
 
+	<LeaguePicker />
 	<DisciplinePicker bind:selected />
 
 	<div class="email">
@@ -104,35 +97,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 1.125rem;
-	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--na-border);
-	}
-	h2 {
-		margin: 0 0 0.25rem;
-		font-family: var(--na-font-title);
-		font-size: 1.625rem;
-		font-weight: 600;
-		color: var(--na-ink);
-	}
-	.head p {
-		margin: 0;
-		font-size: 0.875rem;
-		color: var(--na-muted);
-	}
-	.head > div {
-		flex: 1 1 0;
-		min-width: 220px;
-	}
-	.head img {
-		flex: 0 0 auto;
-		height: auto;
 	}
 	.email > label {
 		display: block;
@@ -206,19 +170,6 @@
 		}
 		h2 {
 			font-size: 1.3125rem;
-		}
-		.head p {
-			font-size: 0.8125rem;
-		}
-		.head {
-			flex-wrap: nowrap;
-			align-items: flex-start;
-		}
-		.head > div {
-			min-width: 0;
-		}
-		.head img {
-			width: 84px;
 		}
 		.row button {
 			flex: 1 1 100%;

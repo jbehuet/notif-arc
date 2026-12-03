@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import DisciplinePicker from '$lib/components/DisciplinePicker.svelte';
 	import Panel from '$lib/components/Panel.svelte';
+	import LeaguePicker from '$lib/components/LeaguePicker.svelte';
 
 	let { data } = $props();
 
@@ -61,6 +62,7 @@
 		</div>
 	{:else}
 		<form onsubmit={submit} oninput={() => (message = '')}>
+			<LeaguePicker legend="Ligue suivie" />
 			<DisciplinePicker bind:selected legend="Disciplines suivies" />
 
 			<!-- Champ piège anti-robot, invisible -->

@@ -16,7 +16,6 @@
 		</a>
 		<nav aria-label="Navigation principale">
 			{#if isHome}<a href="#mandats">Mandats</a>{/if}
-			<span class="league" title="Ligue suivie">Nouvelle-Aquitaine</span>
 		</nav>
 	</div>
 </header>
@@ -71,15 +70,6 @@
 	nav a {
 		color: var(--na-ink);
 		text-decoration: none;
-	}
-	.league {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.75rem;
-		padding: 0 0.875rem;
-		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
-		font-size: 0.9375rem;
 	}
 	@media (max-width: 480px) {
 		.inner {

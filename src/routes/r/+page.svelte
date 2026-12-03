@@ -32,7 +32,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<Panel title="Redirection en cours…" logo={false}>
+<Panel title="Redirection en cours…">
 	<p>
 		Si rien ne se passe,
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- redirection externe -->

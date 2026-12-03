@@ -3,19 +3,14 @@
 	 * Carte centrée commune aux pages ouvertes depuis les emails (préférences, confirmation,
 	 * désinscription, erreurs…).
 	 */
-	let { title, subtitle = '', logo = true, children } = $props();
+	let { title, subtitle = '', children } = $props();
 </script>
 
 <section class="na-page">
 	<div class="na-panel">
 		<div class="head">
-			<div>
-				<h1>{title}</h1>
-				{#if subtitle}<p>{subtitle}</p>{/if}
-			</div>
-			{#if logo}
-				<img src="/logo-nouvelle-aquitaine.png" alt="Région Nouvelle-Aquitaine" width="110" />
-			{/if}
+			<h1>{title}</h1>
+			{#if subtitle}<p>{subtitle}</p>{/if}
 		</div>
 		{@render children?.()}
 	</div>
@@ -38,15 +33,8 @@
 		gap: 1.125rem;
 	}
 	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
 		padding-bottom: 1rem;
 		border-bottom: 1px solid var(--na-border);
-	}
-	.head > div {
-		min-width: 0;
 	}
 	h1 {
 		margin: 0 0 0.25rem;
@@ -61,10 +49,6 @@
 		color: var(--na-muted);
 		overflow-wrap: anywhere;
 	}
-	.head img {
-		flex: 0 0 auto;
-		height: auto;
-	}
 	@media (max-width: 720px) {
 		.na-page {
 			padding: 0.5rem 0.5rem 1rem;
@@ -75,12 +59,6 @@
 		}
 		h1 {
 			font-size: 1.3125rem;
-		}
-		.head {
-			align-items: flex-start;
-		}
-		.head img {
-			width: 84px;
 		}
 	}
 </style>
