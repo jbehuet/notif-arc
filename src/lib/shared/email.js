@@ -30,7 +30,7 @@ export const emailHeader = () => {
     `;
 };
 
-export const emailFooter = (token) => {
+export const emailFooter = (token, baseUrl = 'https://www.notif-arc.fr') => {
 	return `
         <footer style="font-size:0.8rem;color:#666;">
           <p style="margin:0 0 0.25rem;">
@@ -42,9 +42,9 @@ export const emailFooter = (token) => {
             <a href="https://www.notif-arc.fr" style="color:#3a9092;text-decoration:underline;">NotifArc</a>.
           </p>
           <p style="margin:0;">
-            <a href="https://www.notif-arc.fr/unsubscribe?t=${token}" style="color:#e35252;text-decoration:underline;">Se désinscrire</a>
+            <a href="${baseUrl}/unsubscribe?t=${token}" style="color:#e35252;text-decoration:underline;">Se désinscrire</a>
             &nbsp;•&nbsp;
-            <a href="https://www.notif-arc.fr/preferences?t=${token}" style="color:#3a9092;text-decoration:underline;">Gérer mes préférences</a>
+            <a href="${baseUrl}/preferences?t=${token}" style="color:#3a9092;text-decoration:underline;">Gérer mes préférences</a>
           </p>
         </footer>
     `;

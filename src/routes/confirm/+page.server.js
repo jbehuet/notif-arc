@@ -1,7 +1,9 @@
 import { verifyToken, newManageToken } from '$lib/utils/tokens.js';
+import { mailer } from '$lib/server/mailer.js';
+import { siteUrl } from '$lib/server/config.js';
 import { Bucket } from '$lib/utils/bucket.js';
 import { emailFooter, emailHeader } from '$lib/shared/email';
-import { RESEND_API_KEY, RESEND_FROM, SECRET_KEY } from '$env/static/private';
+import { RESEND_FROM, SECRET_KEY } from '$env/static/private';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { EventsStore } from '$lib/shared/eventsStore.js';
 import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
@@ -47,23 +49,18 @@ export const load = async ({ url }) => {
 	const subCategories = sanitizeCategories(subscriber.categories).filter(
 		(slug) => (content[slug]?.length ?? 0) > 0
 	);
+	const base = siteUrl(url);
 	if (subCategories.length > 0) {
 		// envoi mail avec les evenements existants
-		await fetch('https://api.resend.com/emails', {
-			method: 'POST',
+		await mailer.send({
+			from: RESEND_FROM,
+			to: [v.email],
+			subject: 'NotifArc — Mandats',
 			headers: {
-				Authorization: `Bearer ${RESEND_API_KEY}`,
-				'Content-Type': 'application/json'
+				'List-Unsubscribe': `<${base}/unsubscribe?t=${token}>`,
+				'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
 			},
-			body: JSON.stringify({
-				from: RESEND_FROM,
-				to: [v.email],
-				subject: 'NotifArc — Mandats',
-				headers: {
-					'List-Unsubscribe': `<https://www.notif-arc.fr/unsubscribe?t=${token}>`,
-					'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
-				},
-				html: `
+			html: `
             ${emailHeader()}
             ${subCategories
 							.map((slug) => {
@@ -71,15 +68,14 @@ export const load = async ({ url }) => {
 								return `<hr />
                         <div><h3>Mandat ${category.emoji + ' ' + category.label}</h3></div>
                         <h4>Déjà connus :</h4>
-                        <ul>${content[slug].map((e) => `<li><a href="https://www.notif-arc.fr/r?to=${e.href}">${e.title}</a> ${e.date}</li>`).join('')}</ul>
+                        <ul>${content[slug].map((e) => `<li><a href="${base}/r?to=${e.href}">${e.title}</a> ${e.date}</li>`).join('')}</ul>
                      `;
 							})
 							.join('')}
             <p><small style="color:#666">mis à jour le ${content.savedAt}</small></p>
             <hr/>
-            ${emailFooter(token)}
+            ${emailFooter(token, base)}
             `
-			})
 		});
 	}
 
