@@ -35,15 +35,11 @@ jobs:
           SECRET_KEY: ci
           APP_BASE_URL: http://localhost
           ADMIN_TOKEN: ci
-          USE_LOCAL_STORE: 'false'
 
   lint:
-    name: Lint (non bloquant)
+    name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Le dépôt contient encore des erreurs de lint historiques.
-    # À rendre bloquant une fois le code reformaté et corrigé.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
