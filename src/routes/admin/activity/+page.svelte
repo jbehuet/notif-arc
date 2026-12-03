@@ -248,5 +248,19 @@
 		.grid {
 			grid-template-columns: minmax(0, 1fr);
 		}
+		/* 30 j et 90 j côte à côte, inactifs dessous. */
+		.tiles {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.625rem;
+		}
+		.tile:last-child {
+			grid-column: 1 / -1;
+		}
+		.tile {
+			padding: 0.875rem;
+		}
+		.tile-value {
+			font-size: 1.625rem;
+		}
 	}
 </style>

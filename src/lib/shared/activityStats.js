@@ -26,9 +26,9 @@ function weekStart(time) {
 }
 
 /**
- * @param {{ subscribers: any[], clicks: { time: number, id: string, category: string | null }[], now?: number }} p
+ * @param {{ subscribers: any[], clicks: { time: number, id: string, category: string | null }[], now?: number, inactiveDays?: number }} p
  */
-export function activityStats({ subscribers, clicks, now = Date.now() }) {
+export function activityStats({ subscribers, clicks, now = Date.now(), inactiveDays }) {
 	const lastClickById = new Map();
 	for (const c of clicks) {
 		if ((lastClickById.get(c.id) ?? 0) < c.time) lastClickById.set(c.id, c.time);
@@ -40,7 +40,7 @@ export function activityStats({ subscribers, clicks, now = Date.now() }) {
 		const lastClick = s.token ? (lastClickById.get(activityId(s.token)) ?? null) : null;
 		bySubscriber.set(s.email, {
 			lastClick,
-			inactive: isInactive(s, lastClick, trackingStart, now)
+			inactive: isInactive(s, lastClick, trackingStart, now, inactiveDays)
 		});
 	}
 

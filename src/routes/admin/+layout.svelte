@@ -4,11 +4,22 @@
 
 	let { children } = $props();
 
+	// Mobile : l'onglet actif reste visible dans la barre qui défile.
+	function showActive(nav) {
+		$effect(() => {
+			void page.url.pathname;
+			nav
+				.querySelector('[aria-current="page"]')
+				?.scrollIntoView({ block: 'nearest', inline: 'center' });
+		});
+	}
+
 	const links = [
 		{ href: '/admin/subscribers', label: 'Abonnés' },
 		{ href: '/admin/events', label: 'Mandats' },
 		{ href: '/admin/activity', label: 'Activité' },
-		{ href: '/admin/announce', label: 'Messages' }
+		{ href: '/admin/announce', label: 'Messages' },
+		{ href: '/admin/settings', label: 'Paramètres' }
 	];
 </script>
 
@@ -21,7 +32,7 @@
 					<span>NotifArc</span>
 					<span class="badge">Admin</span>
 				</a>
-				<nav aria-label="Administration">
+				<nav aria-label="Administration" use:showActive>
 					{#each links as l (l.href)}
 						<a
 							href={resolve(l.href)}
@@ -30,15 +41,26 @@
 					{/each}
 				</nav>
 				<form method="POST" action={resolve('/admin/logout')}>
-					<button type="submit" class="logout" title={page.data.admin.email}>
+					<button
+						type="submit"
+						class="logout"
+						title={page.data.admin.email}
+						aria-label="Déconnexion"
+					>
 						<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
 						</svg>
-						Déconnexion
+						<span class="logout-label">Déconnexion</span>
 					</button>
 				</form>
 			</div>
 		</header>
+		{#if page.data.alertsPaused}
+			<div class="paused" role="status">
+				Alertes de mandats en pause : aucun email n’est envoyé aux abonnés.
+				<a href={resolve('/admin/settings')}>Reprendre</a>
+			</div>
+		{/if}
 		<main class="admin-main">
 			{@render children()}
 		</main>
@@ -135,6 +157,30 @@
 		stroke: currentColor;
 		stroke-width: 2;
 	}
+	.paused {
+		padding: 0.625rem 1.5rem;
+		background: #fbefd9;
+		color: #8a5508;
+		font-size: 0.875rem;
+		font-weight: 600;
+		text-align: center;
+	}
+	.paused a {
+		margin-left: 0.5rem;
+		color: inherit;
+	}
+	@media (max-width: 480px) {
+		.logout-label {
+			display: none;
+		}
+		.logout {
+			padding: 0 0.5rem;
+		}
+		.logout svg {
+			width: 20px;
+			height: 20px;
+		}
+	}
 	.admin-main {
 		max-width: 1200px;
 		margin: 0 auto;
@@ -144,9 +190,32 @@
 		.inner {
 			padding: 0.5rem 1rem;
 		}
+		form {
+			margin-left: auto;
+		}
+		/* Onglets sur une ligne ; défilement horizontal si l'écran est trop étroit. */
 		nav {
 			order: 3;
 			flex-basis: 100%;
+			gap: 0.125rem;
+			margin: 0 -1rem;
+			padding: 0 1rem 0.25rem;
+			overflow-x: auto;
+			scrollbar-width: none;
+			/* Fondu à droite : on voit qu'il reste des onglets. */
+			mask-image: linear-gradient(to right, #000 85%, transparent);
+		}
+		nav::-webkit-scrollbar {
+			display: none;
+		}
+		nav a:last-child {
+			margin-right: 1.5rem;
+		}
+		nav a {
+			flex: 0 0 auto;
+			min-height: 2.5rem;
+			padding: 0 0.625rem;
+			font-size: 0.875rem;
 		}
 		.admin-main {
 			padding: 1.25rem 0.75rem 2rem;

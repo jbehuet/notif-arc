@@ -5,6 +5,7 @@ import { getStore } from '@netlify/blobs';
 import { CATEGORIES, CRNATA_URLS } from '../../src/lib/shared/categories.js';
 import { alertEmail, monitorEmail } from '../../src/lib/shared/emailTemplates.js';
 import { nextMonitorState, suspiciousResult } from '../../src/lib/shared/monitor.js';
+import { SettingsStore } from '../../src/lib/shared/settings.js';
 import { filterByDepartments, sanitizeDepartments } from '../../src/lib/shared/departments.js';
 import { SubscribersStore } from '../../src/lib/shared/subscribersStore.js';
 import { EventsStore } from '../../src/lib/shared/eventsStore.js';
@@ -34,6 +35,7 @@ function nowFR() {
 }
 
 const FETCH_TIMEOUT = 20_000; // par page
+const PENDING_KEY = 'pending_alerts.json'; // mandats mis de côté pendant une pause
 const MAX_PAGES = 20;
 
 async function scrapePaginated(startUrl) {
@@ -221,6 +223,50 @@ export async function runCheck({ dryRun = false }) {
 	// Met à jour le store
 	if (!dryRun) {
 		await eventsStore.update(ts, allEventsByCategory);
+	}
+
+	// Pause des alertes (réglage de l'admin) : la liste des mandats reste à jour sur le
+	// site, mais les nouveaux mandats sont mis de côté et envoyés au premier passage après
+	// la reprise (s'ils sont toujours en ligne).
+	if (!dryRun) {
+		const { alertsPaused } = await new SettingsStore(STORE).get();
+		const pending = (await STORE.get(PENDING_KEY, { type: 'json' }).catch(() => null)) ?? {};
+
+		if (alertsPaused) {
+			let waiting = 0;
+			for (const cat of categories) {
+				const merged = [...(pending[cat] || []), ...(newEventsByCategories[cat] || [])];
+				pending[cat] = merged.filter((e, i) => merged.findIndex((x) => x.href === e.href) === i);
+				waiting += pending[cat].length;
+			}
+			await STORE.set(PENDING_KEY, JSON.stringify(pending));
+			const msg = `Alertes en pause : ${waiting} nouveau${waiting > 1 ? 'x' : ''} mandat${waiting > 1 ? 's' : ''} en attente`;
+			console.log(msg);
+			log.traces.push(`${ts} - ${msg}`);
+			await logsStore.write(log);
+			return { statusCode: 200, body: msg };
+		}
+
+		let resumed = 0;
+		for (const cat of Object.keys(pending)) {
+			const online = new Set((allEventsByCategory[cat] || []).map((e) => e.href));
+			const already = new Set((newEventsByCategories[cat] || []).map((e) => e.href));
+			const still = (pending[cat] || []).filter((e) => online.has(e.href) && !already.has(e.href));
+			if (still.length === 0) continue;
+			const stillHrefs = new Set(still.map((e) => e.href));
+			newEventsByCategories[cat] = [...still, ...(newEventsByCategories[cat] || [])];
+			knowEventsByCategories[cat] = (knowEventsByCategories[cat] || []).filter(
+				(e) => !stillHrefs.has(e.href)
+			);
+			resumed += still.length;
+		}
+		if (Object.keys(pending).length) {
+			await STORE.delete(PENDING_KEY);
+			if (resumed)
+				log.traces.push(
+					`${ts} - Reprise des alertes : ${resumed} mandat(s) publiés pendant la pause`
+				);
+		}
 	}
 
 	let changedCategories = Object.entries(newEventsByCategories)

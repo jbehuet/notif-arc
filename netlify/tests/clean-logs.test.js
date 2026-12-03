@@ -27,4 +27,14 @@ describe('tâche planifiée clean-logs', () => {
 			[`logs/${now - 1000}.json`, recentClick].sort()
 		);
 	});
+
+	it('durée de conservation des clics réglable', async () => {
+		vi.spyOn(console, 'log').mockImplementation(() => {});
+		const now = Date.now();
+		const id = activityId('t');
+		const click = clickKey(now - 100 * DAY, id, 'tir18m');
+		state.store = createMemoryStore({ [click]: 1, 'settings.json': { clicksRetentionMonths: 3 } });
+		await purgeLogs(false);
+		expect(state.store.data.has(click)).toBe(false);
+	});
 });
