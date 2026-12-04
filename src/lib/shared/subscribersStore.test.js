@@ -41,6 +41,35 @@ describe('SubscribersStore', () => {
 		expect(store.read('subscribers.json')).toEqual([sub(2)]);
 	});
 
+	it('anonymise un abonné : plus d’adresse ni de jeton, la ligne reste', async () => {
+		const full = {
+			email: 'archer1@exemple.fr',
+			status: 'unsubscribed',
+			token: 'secret',
+			categories: ['tir18m'],
+			departments: ['33'],
+			ts: 100,
+			confirmedAt: 200
+		};
+		const store = createMemoryStore({ 'subscribers.json': [full, sub(2)] });
+		expect(await new SubscribersStore(store).anonymize(full.email, 300)).toBe(true);
+		const [anon, other] = store.read('subscribers.json');
+		expect(anon).toMatchObject({
+			status: 'unsubscribed',
+			anonymized: true,
+			categories: ['tir18m'],
+			departments: ['33'],
+			ts: 100,
+			confirmedAt: 200,
+			anonymizedAt: 300
+		});
+		expect(anon.email).toMatch(/^anonyme-[0-9a-f]{8}$/);
+		expect(anon).not.toHaveProperty('token');
+		expect(JSON.stringify(anon)).not.toContain('archer1');
+		expect(other).toEqual(sub(2));
+		expect(await new SubscribersStore(store).anonymize('inconnu@exemple.fr')).toBe(false);
+	});
+
 	it('abandonne proprement si le fichier change à chaque tentative', async () => {
 		const store = createMemoryStore({ 'subscribers.json': [] });
 		const set = store.set;

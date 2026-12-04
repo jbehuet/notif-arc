@@ -57,8 +57,9 @@ export const DELETE = async ({ request, locals }) => {
 		return json({ message: 'Email invalide.' }, { status: 400 });
 	}
 
-	const subscribersStore = new SubscribersStore(Bucket());
-	await subscribersStore.delete(email);
+	// Suppression sur demande : anonymisation (la ligne reste dans l'historique).
+	const found = await new SubscribersStore(Bucket()).anonymize(email);
+	if (!found) return json({ message: 'Abonné introuvable.' }, { status: 404 });
 
-	return json({ status: 200, message: `${email} supprimé` });
+	return json({ status: 200, message: 'Abonné anonymisé' });
 };

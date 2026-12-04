@@ -25,6 +25,7 @@ export const load = async () => {
 		.map((s) => ({
 			email: s.email,
 			status: s.status,
+			anonymized: s.anonymized === true,
 			categories: sanitizeCategories(s.categories),
 			departments: sanitizeDepartments(s.departments),
 			departmentsLabel: departmentsLabel(s.departments),
