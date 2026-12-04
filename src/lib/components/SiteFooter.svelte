@@ -1,4 +1,5 @@
 <script>
+	import { resolve } from '$app/paths';
 	import { APP_VERSION } from '$lib/shared/version.js';
 </script>
 
@@ -6,6 +7,7 @@
 	<div class="inner">
 		<span>NotifArc - Projet indépendant</span>
 		<span class="links">
+			<a href={resolve('/confidentialite')}>Confidentialité</a>
 			<a href="mailto:jbehuet@gmail.com">Contact</a>
 			<span>v{APP_VERSION}</span>
 		</span>
