@@ -17,6 +17,8 @@
 	"devDependencies": {
 		"@eslint/compat": "^1.2.5",
 		"@eslint/js": "^9.22.0",
+		"@fontsource/inter": "^5.3.0",
+		"@fontsource/outfit": "^5.3.0",
 		"@sveltejs/adapter-auto": "^6.0.0",
 		"@sveltejs/adapter-netlify": "^5.2.3",
 		"@sveltejs/kit": "^2.22.0",
