@@ -22,6 +22,8 @@
 	let filter = $state('all');
 	let q = $state('');
 	let busy = $state('');
+	// Mobile : abonné dont le détail est déplié.
+	let openEmail = $state('');
 	let message = $state('');
 
 	const rows = $derived(
@@ -133,10 +135,25 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each rows as s (s.email)}
+					{#each rows as s, i (s.email)}
 						{@const st = STATUS[s.status]}
 						<tr>
-							<td class="email">{s.email}</td>
+							<td class="email">
+								<span class="email-text">{s.email}</span>
+								<!-- Mobile : l'email déplie le détail (disciplines, départements…). -->
+								<button
+									type="button"
+									class="toggle"
+									aria-expanded={openEmail === s.email}
+									aria-controls="details-{i}"
+									onclick={() => (openEmail = openEmail === s.email ? '' : s.email)}
+								>
+									<span>{s.email}</span>
+									<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"
+										><path d="M6 9l6 6 6-6" /></svg
+									>
+								</button>
+							</td>
 							<td class="hide-sm">
 								<div class="pills">
 									{#each s.categories as slug (slug)}
@@ -168,6 +185,28 @@
 									>
 								{/if}
 							</td>
+							{#if openEmail === s.email}
+								<td class="details" id="details-{i}">
+									<div class="pills">
+										{#each s.categories as slug (slug)}
+											{@const c = cat(slug)}
+											<span class="pill" style="color: {c.color}; background: {c.bg}"
+												>{c.label}</span
+											>
+										{:else}
+											<span class="muted">Aucune discipline</span>
+										{/each}
+									</div>
+									<dl>
+										<dt>Départements</dt>
+										<dd>{s.departmentsLabel || 'Toute la ligue'}</dd>
+										<dt>Inscription</dt>
+										<dd>{s.date || '-'}</dd>
+										<dt>Activité</dt>
+										<dd>{s.inactive ? 'Inactif' : s.lastClick}</dd>
+									</dl>
+								</td>
+							{/if}
 						</tr>
 					{/each}
 				</tbody>
@@ -329,6 +368,10 @@
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 		font-size: 0.8125rem;
 	}
+	.toggle,
+	.details {
+		display: none;
+	}
 	.muted {
 		color: var(--na-muted);
 	}
@@ -450,8 +493,66 @@
 		}
 		td.email {
 			grid-column: 1 / -1;
-			overflow-wrap: anywhere;
 			font-size: 0.875rem;
+		}
+		.email-text {
+			display: none;
+		}
+		.toggle {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			width: 100%;
+			margin: 0;
+			padding: 0;
+			border: 0;
+			background: none;
+			color: var(--na-ink);
+			font: inherit;
+			text-align: left;
+		}
+		.toggle span {
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
+		.toggle svg {
+			flex: 0 0 auto;
+			fill: none;
+			stroke: var(--na-muted);
+			stroke-width: 2;
+			transition: transform 0.15s;
+		}
+		.toggle[aria-expanded='true'] svg {
+			transform: rotate(180deg);
+		}
+		.toggle:focus-visible {
+			outline: 3px solid color-mix(in srgb, var(--na-teal) 45%, transparent);
+			outline-offset: 2px;
+		}
+		tbody td.details {
+			display: block;
+			grid-column: 1 / -1;
+			margin-top: 0.25rem;
+			padding: 0.75rem;
+			border-radius: 10px;
+			background: var(--na-bg);
+		}
+		dl {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			gap: 0.25rem 0.75rem;
+			margin: 0.625rem 0 0;
+			font-size: 0.8125rem;
+		}
+		dt {
+			margin: 0;
+			color: var(--na-muted);
+			font-weight: 500;
+		}
+		dd {
+			margin: 0;
+			color: var(--na-ink);
 		}
 		td:first-child,
 		td:last-child {
