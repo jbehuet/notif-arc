@@ -8,8 +8,11 @@
 	const STATUS = {
 		confirmed: { label: 'Confirmé', dot: '#2f8f5b', action: 'Désinscrire' },
 		pending: { label: 'En attente', dot: '#c98a1b', action: 'Relancer' },
-		unsubscribed: { label: 'Désinscrit', dot: '#9aa8ad', action: 'Supprimer', danger: true }
+		unsubscribed: { label: 'Désinscrit', dot: '#9aa8ad', action: 'Anonymiser', danger: true },
+		// Supprimé sur demande : plus de donnée personnelle, plus d'action.
+		anonymized: { label: 'Anonymisé', dot: '#9aa8ad' }
 	};
+	const statusOf = (s) => (s.anonymized ? STATUS.anonymized : STATUS[s.status]);
 	const FILTERS = [
 		['all', 'Tous'],
 		['confirmed', 'Confirmés'],
@@ -43,7 +46,8 @@
 	const CONFIRM = {
 		confirmed: (e) => `Désinscrire ${e} ? Il ne recevra plus d’alertes.`,
 		pending: (e) => `Renvoyer l’email de confirmation à ${e} ?`,
-		unsubscribed: (e) => `Supprimer définitivement ${e} ?`
+		unsubscribed: (e) =>
+			`Anonymiser ${e} ? L’adresse est effacée définitivement. La ligne reste dans l’historique, sans donnée personnelle.`
 	};
 
 	async function act(s) {
@@ -64,7 +68,9 @@
 			message =
 				s.status === 'pending'
 					? `Email de confirmation renvoyé à ${s.email}.`
-					: 'Modification enregistrée.';
+					: s.status === 'unsubscribed'
+						? 'Abonné anonymisé : son adresse est effacée.'
+						: 'Modification enregistrée.';
 			await invalidateAll();
 		} catch {
 			message = 'L’action a échoué. Réessayez.';
@@ -136,7 +142,7 @@
 				</thead>
 				<tbody>
 					{#each rows as s, i (s.email)}
-						{@const st = STATUS[s.status]}
+						{@const st = statusOf(s)}
 						<tr>
 							<td class="email">
 								<span class="email-text">{s.email}</span>
@@ -168,14 +174,17 @@
 								{/if}
 							</td>
 							<td>
-								<span class="status status-{s.status}">{st?.label ?? s.status}</span>
+								<span class="status status-{s.status}" class:anon={s.anonymized}
+									>{st?.label ?? s.status}</span
+								>
 							</td>
 							<td class="muted hide-sm">{s.date}</td>
 							<td class="hide-sm nowrap" class:muted={!s.inactive}>
-								{#if s.inactive}<span class="inactive">Inactif</span>{:else}{s.lastClick}{/if}
+								{#if s.inactive}<span class="inactive">Inactif</span
+									>{:else if s.anonymized}-{:else}{s.lastClick}{/if}
 							</td>
 							<td class="right">
-								{#if st}
+								{#if st?.action}
 									<button
 										type="button"
 										class="action"
@@ -216,8 +225,8 @@
 			<p class="empty">Aucun abonné ne correspond à ces critères.</p>
 		{/if}
 		<p class="foot">
-			« Supprimer » efface définitivement l’abonné. Une confirmation est demandée avant chaque
-			action.
+			« Anonymiser » (demande de suppression) efface l’adresse définitivement et garde la ligne dans
+			l’historique, sans donnée personnelle. Une confirmation est demandée avant chaque action.
 		</p>
 	</section>
 </div>
@@ -417,6 +426,9 @@
 	.status-pending {
 		color: #8a5508;
 		background: #fbefd9;
+	}
+	.status.anon {
+		font-style: italic;
 	}
 	.status-unsubscribed {
 		color: var(--na-muted);

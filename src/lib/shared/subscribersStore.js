@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 // Liste des abonnés, stockée dans un seul fichier JSON (Netlify Blobs).
 //
 // Les modifications utilisent une écriture conditionnelle : on relit le fichier avec sa
@@ -35,6 +36,33 @@ export class SubscribersStore {
 
 	async delete(email) {
 		return this.mutate((list) => list.filter((r) => r.email !== email));
+	}
+
+	/**
+	 * Suppression sur demande : l'adresse et le jeton sont effacés, la ligne reste dans
+	 * l'historique sans donnée personnelle (statut, dates, préférences). Les clics passés ne
+	 * peuvent plus être reliés à personne (l'identifiant d'activité dérive du jeton).
+	 * @returns {Promise<boolean>} false si l'adresse est inconnue
+	 */
+	async anonymize(email, now = Date.now()) {
+		let found = false;
+		await this.mutate((list) =>
+			list.map((r) => {
+				if (r.email !== email) return r;
+				found = true;
+				return {
+					email: `anonyme-${crypto.randomUUID().slice(0, 8)}`,
+					status: 'unsubscribed',
+					anonymized: true,
+					categories: r.categories ?? [],
+					departments: r.departments ?? [],
+					ts: r.ts,
+					confirmedAt: r.confirmedAt,
+					anonymizedAt: now
+				};
+			})
+		);
+		return found;
 	}
 
 	// --- internes ---
