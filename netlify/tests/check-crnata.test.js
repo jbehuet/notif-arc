@@ -212,6 +212,6 @@ describe('tâche planifiée check-crnata', () => {
 		expect(Object.keys(month)).toEqual([activityId('t1')]);
 		expect(month[activityId('t1')]).toHaveLength(1);
 		const stats = JSON.parse(state.store.data.get(statsKey()));
-		expect(stats).toMatchObject({ alerts: 1, mandates: { tir18m: 1 } });
+		expect(stats).toMatchObject({ alerts: 1, alertsByCat: { tir18m: 1 }, mandates: { tir18m: 1 } });
 	});
 });

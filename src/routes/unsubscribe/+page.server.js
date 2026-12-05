@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { StatsStore } from '$lib/shared/statsStore.js';
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
+import { sanitizeReason } from '$lib/shared/unsubscribeReasons.js';
 
 // Une simple visite (GET) ne désinscrit plus : certains outils (antivirus, aperçus de
 // liens) ouvrent les liens des emails automatiquement. La désinscription se fait en POST :
@@ -54,7 +55,12 @@ export const actions = {
 				status: 'unsubscribed',
 				unsubscribedAt: Date.now()
 			});
-			await new StatsStore(Bucket()).increment({ unsubscribes: 1 });
+			// Motif facultatif : compté dans les statistiques, jamais enregistré sur l'abonné.
+			const reason = sanitizeReason(String(form?.get('motif') ?? ''));
+			await new StatsStore(Bucket()).increment({
+				unsubscribes: 1,
+				...(reason ? { [`reasons.${reason}`]: 1 } : {})
+			});
 		}
 
 		return {

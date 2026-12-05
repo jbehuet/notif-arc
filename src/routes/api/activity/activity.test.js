@@ -30,4 +30,21 @@ describe('POST /api/activity', () => {
 		await POST({ request: jsonRequest({ a: activityId('tok'), c: 'inconnue' }) });
 		expect(clicks()).toEqual([expect.objectContaining({ category: null })]);
 	});
+
+	it('garde une fiche du mandat cliqué s’il est dans la liste des mandats', async () => {
+		state.store.data.set(
+			'nouvelle_aquitaine_events.json',
+			JSON.stringify({
+				tir18m: [{ href: 'https://x.fr/m1', title: 'Pau (64)', date: '- 13/12/2026' }]
+			})
+		);
+		const a = activityId('tok');
+		await POST({ request: jsonRequest({ a, c: 'tir18m', to: 'https://x.fr/m1' }) });
+		await POST({ request: jsonRequest({ a, c: 'tir18m', to: 'https://x.fr/m1' }) });
+		await POST({ request: jsonRequest({ a, c: 'tir18m', to: 'https://x.fr/inconnu' }) });
+		const { statsKey } = await import('$lib/shared/statsStore.js');
+		expect(state.store.read(statsKey()).top).toEqual({
+			'https://x.fr/m1': { t: 'Pau (64)', d: '- 13/12/2026', c: 'tir18m', n: 2 }
+		});
+	});
 });
