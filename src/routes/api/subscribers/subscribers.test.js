@@ -51,16 +51,6 @@ describe('PUT /api/subscribers', () => {
 		})
 	);
 
-	it('envoie le lien des préférences à un abonné confirmé', async () => {
-		const res = await put({ email: 'c@b.fr', action: 'preferences-link' });
-		expect(res.status).toBe(200);
-		const mail = state.emails[0].body;
-		expect(mail.to).toEqual(['c@b.fr']);
-		expect(mail.subject).toBe('Vos préférences NotifArc');
-		expect(mail.html).toContain('/preferences?t=tc');
-		expect(mail.headers['List-Unsubscribe']).toContain('unsubscribe?t=tc');
-	});
-
 	it('désinscription : date enregistrée et statistique du mois', async () => {
 		const { statsKey } = await import('$lib/shared/statsStore.js');
 		await put({ email: 'c@b.fr', status: 'unsubscribed' });

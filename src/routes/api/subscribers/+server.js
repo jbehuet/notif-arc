@@ -6,7 +6,7 @@ import { mailer } from '$lib/server/mailer.js';
 import { siteUrl } from '$lib/server/config.js';
 import { Bucket } from '$lib/utils/bucket.js';
 import { signToken } from '$lib/utils/tokens.js';
-import { confirmationEmail, preferencesLinkEmail } from '$lib/shared/emailTemplates.js';
+import { confirmationEmail } from '$lib/shared/emailTemplates.js';
 
 export const PUT = async ({ request, url, locals }) => {
 	const body = await request.json().catch(() => ({}));
@@ -21,30 +21,6 @@ export const PUT = async ({ request, url, locals }) => {
 	}
 
 	const status = String(body.status || '').trim();
-
-	if (body.action === 'preferences-link') {
-		// Lien « Gérer mes préférences » renvoyé à un abonné confirmé.
-		const subscriber = await new SubscribersStore(Bucket()).get(email);
-		if (!subscriber || subscriber.status !== 'confirmed' || !subscriber.token) {
-			return json({ message: 'Abonné confirmé introuvable.' }, { status: 404 });
-		}
-		const baseUrl = siteUrl(url, APP_BASE_URL);
-		await mailer.send({
-			from: RESEND_FROM,
-			to: [email],
-			...preferencesLinkEmail({
-				baseUrl,
-				token: subscriber.token,
-				categories: subscriber.categories,
-				departments: subscriber.departments
-			}),
-			headers: {
-				'List-Unsubscribe': `<${baseUrl}/unsubscribe?t=${subscriber.token}>`,
-				'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
-			}
-		});
-		return json({ status: 200, message: 'Lien envoyé' });
-	}
 
 	if (status === 'unsubscribed') {
 		const subscribersStore = new SubscribersStore(Bucket());

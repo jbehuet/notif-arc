@@ -67,13 +67,11 @@
 		confirmed: (e) => `Désinscrire ${e} ? Il ne recevra plus d’alertes.`,
 		pending: (e) => `Renvoyer l’email de confirmation à ${e} ?`,
 		unsubscribed: (e) =>
-			`Anonymiser ${e} ? L’adresse est effacée définitivement. La ligne reste dans l’historique, sans donnée personnelle.`,
-		preferences: (e) => `Envoyer à ${e} un email avec son lien « Gérer mes préférences » ?`
+			`Anonymiser ${e} ? L’adresse est effacée définitivement. La ligne reste dans l’historique, sans donnée personnelle.`
 	};
 
-	/** @param {'main' | 'preferences'} kind */
-	async function act(s, kind = 'main') {
-		const key = kind === 'preferences' ? 'preferences' : s.status;
+	async function act(s) {
+		const key = s.status;
 		if (!window.confirm(CONFIRM[key](s.email))) return;
 		busy = s.email;
 		message = '';
@@ -84,9 +82,7 @@
 				body: JSON.stringify(
 					key === 'unsubscribed'
 						? { email: s.email }
-						: key === 'preferences'
-							? { email: s.email, action: 'preferences-link' }
-							: { email: s.email, status: key === 'pending' ? 'pending' : 'unsubscribed' }
+						: { email: s.email, status: key === 'pending' ? 'pending' : 'unsubscribed' }
 				)
 			});
 			if (!res.ok) throw new Error(String(res.status));
@@ -107,12 +103,7 @@
 
 	function actionsFor(s) {
 		const st = statusOf(s);
-		const list = [];
-		if (s.status === 'confirmed' && !s.anonymized) {
-			list.push({ label: 'Envoyer les préférences', onclick: () => act(s, 'preferences') });
-		}
-		if (st?.action) list.push({ label: st.action, danger: st.danger, onclick: () => act(s) });
-		return list;
+		return st?.action ? [{ label: st.action, danger: st.danger, onclick: () => act(s) }] : [];
 	}
 </script>
 

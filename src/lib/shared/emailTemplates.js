@@ -468,30 +468,3 @@ ${button(adminUrl, 'Voir les dernières vérifications')}
 		].join('\n\n')
 	};
 }
-
-/**
- * Lien « Gérer mes préférences » envoyé par l'administrateur (abonné qui demande à changer
- * ses disciplines ou ses départements).
- * @param {{ baseUrl: string, token: string, categories: string[], departments?: string[] }} p
- */
-export function preferencesLinkEmail({ baseUrl, token, categories, departments }) {
-	const subject = 'Vos préférences NotifArc';
-	const url = `${baseUrl}/preferences?t=${encodeURIComponent(token)}`;
-	const intro =
-		'Voici votre lien pour gérer vos alertes NotifArc : choisir vos disciplines et vos départements, ou vous désinscrire.';
-	const content = `${heading('Vos préférences')}
-${paragraph(escapeHtml(intro), { margin: '0 0 24px' })}
-${button(url, 'Gérer mes préférences')}
-<div style="height:20px;line-height:20px;font-size:0;">&nbsp;</div>`;
-	return {
-		subject,
-		html: layout({
-			baseUrl,
-			preheader: intro,
-			title: subject,
-			content,
-			footerHtml: footer({ baseUrl, token, categories, departments })
-		}),
-		text: `Vos préférences\n\n${intro}\n\nGérer mes préférences : ${url}\n\n${textFooter({ baseUrl, token, categories, departments })}`
-	};
-}
