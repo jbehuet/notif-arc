@@ -27,87 +27,189 @@
 		</p>
 	</div>
 
-	<section class="box">
-		<h2>Abonnés actifs</h2>
-		<p class="sub">Abonnés confirmés ayant cliqué sur au moins un mandat dans la période.</p>
-		<div class="tiles">
-			{#each tiles as t (t.label)}
-				<div class="tile">
-					<div class="tile-label">{t.label}</div>
-					<div class="tile-value">{pct(t.value)} %</div>
-					<div class="meter" aria-hidden="true">
-						<span style="width: {pct(t.value)}%"></span>
-					</div>
-					<div class="tile-sub">{t.value} sur {data.active.confirmed} confirmés</div>
-				</div>
-			{/each}
-			<div class="tile">
-				<div class="tile-label">Inactifs</div>
-				<div class="tile-value">{data.active.inactive}</div>
-				<div class="tile-sub">
-					{data.inactiveAlerts} alertes reçues ou plus depuis leur dernier clic.
-				</div>
-			</div>
+	<section class="group" aria-labelledby="g-A">
+		<div class="group-head">
+			<h2 id="g-A">Abonnés</h2>
+			<p>Combien ils sont, comment ils arrivent et pourquoi ils partent.</p>
+		</div>
+		<div class="grid">
+			<section class="box">
+				<h3>Évolution des abonnés</h3>
+				<p class="sub">
+					Abonnés confirmés en fin de mois : {data.subscribersNow} aujourd’hui,
+					{evolution >= 0 ? `+${evolution}` : evolution} en 12 mois.
+				</p>
+				<BarChart
+					items={data.subscribersByMonth}
+					title="Abonnés confirmés en fin de mois"
+					unit="abonnés"
+					unitOne="abonné"
+				/>
+			</section>
+
+			<section class="box">
+				<h3>Inscriptions par mois</h3>
+				<p class="sub">Inscriptions confirmées, 12 derniers mois, {data.monthsTotal} au total.</p>
+				{#if data.monthsTotal === 0}
+					<p class="empty">Aucune inscription confirmée sur la période.</p>
+				{:else}
+					<BarChart
+						items={data.months}
+						title="Inscriptions confirmées par mois"
+						unit="inscriptions"
+						unitOne="inscription"
+					/>
+				{/if}
+			</section>
+		</div>
+
+		<div class="grid">
+			<section class="box">
+				<h3>Abonnés par discipline</h3>
+				<p class="sub">Abonnés confirmés aujourd’hui, {data.active.confirmed} au total.</p>
+				<ul class="cats">
+					{#each data.followersByCategory as c (c.slug)}
+						<li>
+							<span class="cat-label">{c.label}</span>
+							<span class="cat-bar" aria-hidden="true">
+								<span
+									style="width: {data.active.confirmed
+										? (c.count / data.active.confirmed) * 100
+										: 0}%"
+								></span>
+							</span>
+							<strong>{c.count}</strong>
+						</li>
+					{/each}
+				</ul>
+				<p class="note">Un abonné peut suivre plusieurs disciplines.</p>
+			</section>
+
+			<section class="box">
+				<h3>Motifs de désinscription</h3>
+				<p class="sub">
+					12 derniers mois : {plural(data.unsubscribes12, 'désinscription', 'désinscriptions')},
+					{data.reasonsTotal} avec un motif. Le motif est facultatif.
+				</p>
+				{#if data.reasonsTotal === 0}
+					<p class="empty">Aucun motif indiqué pour l’instant.</p>
+				{:else}
+					<ul class="cats reasons">
+						{#each data.reasons as r (r.key)}
+							<li>
+								<span class="cat-label">{r.label}</span>
+								<span class="cat-bar" aria-hidden="true">
+									<span style="width: {(r.count / data.reasonsTotal) * 100}%"></span>
+								</span>
+								<strong>{r.count}</strong>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
 		</div>
 	</section>
 
-	<div class="grid">
+	<section class="group" aria-labelledby="g-E">
+		<div class="group-head">
+			<h2 id="g-E">Engagement</h2>
+			<p>Ce que les abonnés font des alertes : clics sur les liens des emails.</p>
+		</div>
 		<section class="box">
-			<h2>Évolution des abonnés</h2>
-			<p class="sub">
-				Abonnés confirmés en fin de mois : {data.subscribersNow} aujourd’hui,
-				{evolution >= 0 ? `+${evolution}` : evolution} en 12 mois.
-			</p>
-			<BarChart
-				items={data.subscribersByMonth}
-				title="Abonnés confirmés en fin de mois"
-				unit="abonnés"
-				unitOne="abonné"
-			/>
-		</section>
-
-		<section class="box">
-			<h2>Taux de clic par alerte</h2>
-			<p class="sub">
-				{data.rate === null
-					? 'Clics pour 100 alertes envoyées, par mois.'
-					: `${data.rate} clics pour 100 alertes sur 12 mois.`}
-			</p>
-			{#if data.rate === null}
-				<p class="empty">Pas encore d’alerte comptée sur la période.</p>
-			{:else}
-				<BarChart
-					items={data.rateByMonth}
-					title="Clics pour 100 alertes, par mois"
-					unit="clics pour 100 alertes"
-					unitOne="clic pour 100 alertes"
-				/>
-			{/if}
-			<h3>Par discipline</h3>
-			<ul class="cats">
-				{#each data.rateByCategory as c (c.slug)}
-					<li>
-						<span class="cat-label">{c.label}</span>
-						<span class="cat-bar" aria-hidden="true">
-							<span style="width: {Math.min(100, c.rate ?? 0)}%"></span>
-						</span>
-						<strong>{c.rate === null ? '-' : c.rate}</strong>
-					</li>
+			<h3>Abonnés actifs</h3>
+			<p class="sub">Abonnés confirmés ayant cliqué sur au moins un mandat dans la période.</p>
+			<div class="tiles">
+				{#each tiles as t (t.label)}
+					<div class="tile">
+						<div class="tile-label">{t.label}</div>
+						<div class="tile-value">{pct(t.value)} %</div>
+						<div class="meter" aria-hidden="true">
+							<span style="width: {pct(t.value)}%"></span>
+						</div>
+						<div class="tile-sub">{t.value} sur {data.active.confirmed} confirmés</div>
+					</div>
 				{/each}
-			</ul>
-			<p class="note">
-				Clics pour 100 alertes de la discipline. Un abonné peut cliquer plusieurs fois sur une même
-				alerte.
-			</p>
+				<div class="tile">
+					<div class="tile-label">Inactifs</div>
+					<div class="tile-value">{data.active.inactive}</div>
+					<div class="tile-sub">
+						{data.inactiveAlerts} alertes reçues ou plus depuis leur dernier clic.
+					</div>
+				</div>
+			</div>
 		</section>
-	</div>
 
-	<div class="grid">
+		<div class="grid">
+			<section class="box">
+				<h3>Taux de clic par alerte</h3>
+				<p class="sub">
+					{data.rate === null
+						? 'Clics pour 100 alertes envoyées, par mois.'
+						: `${data.rate} clics pour 100 alertes sur 12 mois.`}
+				</p>
+				{#if data.rate === null}
+					<p class="empty">Pas encore d’alerte comptée sur la période.</p>
+				{:else}
+					<BarChart
+						items={data.rateByMonth}
+						title="Clics pour 100 alertes, par mois"
+						unit="clics pour 100 alertes"
+						unitOne="clic pour 100 alertes"
+					/>
+				{/if}
+				<h4>Par discipline</h4>
+				<ul class="cats">
+					{#each data.rateByCategory as c (c.slug)}
+						<li>
+							<span class="cat-label">{c.label}</span>
+							<span class="cat-bar" aria-hidden="true">
+								<span style="width: {Math.min(100, c.rate ?? 0)}%"></span>
+							</span>
+							<strong>{c.rate === null ? '-' : c.rate}</strong>
+						</li>
+					{/each}
+				</ul>
+				<p class="note">
+					Clics pour 100 alertes de la discipline. Un abonné peut cliquer plusieurs fois sur une
+					même alerte.
+				</p>
+			</section>
+
+			<section class="box">
+				<h3>Clics par semaine</h3>
+				<p class="sub">
+					12 dernières semaines, {data.weeksTotal}
+					{data.weeksTotal > 1 ? 'clics' : 'clic'}.
+				</p>
+				{#if data.weeksTotal === 0}
+					<p class="empty">
+						Aucun clic sur la période. Les clics sont comptés à partir des emails envoyés après la
+						mise en place du suivi.
+					</p>
+				{:else}
+					<BarChart items={data.weeks} title="Clics par semaine" unit="clics" unitOne="clic" />
+				{/if}
+				<h4>Clics par discipline</h4>
+				<ul class="cats">
+					{#each data.clicksByCategory as c (c.slug)}
+						<li>
+							<span class="cat-label">{c.label}</span>
+							<span class="cat-bar" aria-hidden="true">
+								<span style="width: {data.weeksTotal ? (c.count / data.weeksTotal) * 100 : 0}%"
+								></span>
+							</span>
+							<strong>{c.count}</strong>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		</div>
+
 		<section class="box">
-			<h2>Mandats les plus consultés</h2>
+			<h3>Mandats les plus consultés</h3>
 			<p class="sub">Clics depuis les emails, 12 derniers mois.</p>
 			{#if data.topMandates.length}
-				<ol class="top">
+				<ol class="top two">
 					{#each data.topMandates as m, i (m.href)}
 						<li>
 							<span class="rank">{i + 1}</span>
@@ -128,168 +230,93 @@
 				<p class="empty">Aucun clic sur un mandat pour l’instant.</p>
 			{/if}
 		</section>
+	</section>
 
-		<section class="box">
-			<h2>Motifs de désinscription</h2>
-			<p class="sub">
-				12 derniers mois : {plural(data.unsubscribes12, 'désinscription', 'désinscriptions')},
-				{data.reasonsTotal} avec un motif. Le motif est facultatif.
-			</p>
-			{#if data.reasonsTotal === 0}
-				<p class="empty">Aucun motif indiqué pour l’instant.</p>
-			{:else}
-				<ul class="cats reasons">
-					{#each data.reasons as r (r.key)}
-						<li>
-							<span class="cat-label">{r.label}</span>
-							<span class="cat-bar" aria-hidden="true">
-								<span style="width: {(r.count / data.reasonsTotal) * 100}%"></span>
-							</span>
-							<strong>{r.count}</strong>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-	</div>
+	<section class="group" aria-labelledby="g-M">
+		<div class="group-head">
+			<h2 id="g-M">Mandats et envois</h2>
+			<p>Ce que publie CRNATA et ce que NotifArc envoie.</p>
+		</div>
+		<div class="grid">
+			<section class="box">
+				<h3>Mandats publiés par mois</h3>
+				<p class="sub">12 derniers mois, détail par discipline au survol.</p>
+				{#if data.mandatesByMonth.every((m) => m.count === 0)}
+					<p class="empty">
+						Pas encore de statistique : elles sont enregistrées à partir de maintenant.
+					</p>
+				{:else}
+					<BarChart
+						items={data.mandatesByMonth}
+						title="Mandats publiés par mois"
+						unit="mandats"
+						unitOne="mandat"
+					/>
+				{/if}
+			</section>
 
-	<div class="grid">
-		<section class="box">
-			<h2>Clics par semaine</h2>
-			<p class="sub">
-				12 dernières semaines, {data.weeksTotal}
-				{data.weeksTotal > 1 ? 'clics' : 'clic'}.
-			</p>
-			{#if data.weeksTotal === 0}
-				<p class="empty">
-					Aucun clic sur la période. Les clics sont comptés à partir des emails envoyés après la
-					mise en place du suivi.
-				</p>
-			{:else}
-				<BarChart items={data.weeks} title="Clics par semaine" unit="clics" unitOne="clic" />
-			{/if}
-			<h3>Clics par discipline</h3>
-			<ul class="cats">
-				{#each data.clicksByCategory as c (c.slug)}
-					<li>
-						<span class="cat-label">{c.label}</span>
-						<span class="cat-bar" aria-hidden="true">
-							<span style="width: {data.weeksTotal ? (c.count / data.weeksTotal) * 100 : 0}%"
-							></span>
-						</span>
-						<strong>{c.count}</strong>
-					</li>
-				{/each}
-			</ul>
-		</section>
+			<section class="box">
+				<h3>Alertes envoyées par mois</h3>
+				<p class="sub">Emails d’alerte envoyés aux abonnés, 12 derniers mois.</p>
+				{#if data.alertsByMonth.every((m) => m.count === 0)}
+					<p class="empty">
+						Pas encore de statistique : elles sont enregistrées à partir de maintenant.
+					</p>
+				{:else}
+					<BarChart
+						items={data.alertsByMonth}
+						title="Alertes envoyées par mois"
+						unit="alertes"
+						unitOne="alerte"
+					/>
+				{/if}
+			</section>
+		</div>
+	</section>
 
+	<section class="group" aria-labelledby="g-H">
+		<div class="group-head">
+			<h2 id="g-H">Historique</h2>
+			<p>Statistiques anonymes, conservées sans limite de durée.</p>
+		</div>
 		<section class="box">
-			<h2>Inscriptions par mois</h2>
-			<p class="sub">Inscriptions confirmées, 12 derniers mois, {data.monthsTotal} au total.</p>
-			{#if data.monthsTotal === 0}
-				<p class="empty">Aucune inscription confirmée sur la période.</p>
-			{:else}
-				<BarChart
-					items={data.months}
-					title="Inscriptions confirmées par mois"
-					unit="inscriptions"
-					unitOne="inscription"
-				/>
-			{/if}
-			<h3>Abonnés confirmés par discipline</h3>
-			<ul class="cats">
-				{#each data.followersByCategory as c (c.slug)}
-					<li>
-						<span class="cat-label">{c.label}</span>
-						<span class="cat-bar" aria-hidden="true">
-							<span
-								style="width: {data.active.confirmed
-									? (c.count / data.active.confirmed) * 100
-									: 0}%"
-							></span>
-						</span>
-						<strong>{c.count}</strong>
-					</li>
-				{/each}
-			</ul>
-			<p class="note">Un abonné peut suivre plusieurs disciplines.</p>
-		</section>
-	</div>
-
-	<div class="grid">
-		<section class="box">
-			<h2>Mandats publiés par mois</h2>
-			<p class="sub">12 derniers mois, détail par discipline au survol.</p>
-			{#if data.mandatesByMonth.every((m) => m.count === 0)}
-				<p class="empty">
-					Pas encore de statistique : elles sont enregistrées à partir de maintenant.
-				</p>
-			{:else}
-				<BarChart
-					items={data.mandatesByMonth}
-					title="Mandats publiés par mois"
-					unit="mandats"
-					unitOne="mandat"
-				/>
-			{/if}
-		</section>
-		<section class="box">
-			<h2>Alertes envoyées par mois</h2>
-			<p class="sub">Emails d’alerte envoyés aux abonnés, 12 derniers mois.</p>
-			{#if data.alertsByMonth.every((m) => m.count === 0)}
-				<p class="empty">
-					Pas encore de statistique : elles sont enregistrées à partir de maintenant.
-				</p>
-			{:else}
-				<BarChart
-					items={data.alertsByMonth}
-					title="Alertes envoyées par mois"
-					unit="alertes"
-					unitOne="alerte"
-				/>
-			{/if}
-		</section>
-	</div>
-
-	<section class="box">
-		<h2>Historique mensuel</h2>
-		<p class="sub">Statistiques anonymes, conservées sans limite de durée.</p>
-		{#if data.history.length}
-			<div class="scroll">
-				<table class="history">
-					<thead>
-						<tr>
-							<th scope="col">Mois</th>
-							<th scope="col">Mandats</th>
-							<th scope="col">Alertes</th>
-							<th scope="col">Clics</th>
-							<th scope="col">Taux</th>
-							<th scope="col">Inscriptions</th>
-							<th scope="col">Confirmations</th>
-							<th scope="col">Désinscriptions</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each data.history as h (h.month)}
+			{#if data.history.length}
+				<div class="scroll">
+					<table class="history">
+						<thead>
 							<tr>
-								<th scope="row">{h.month}</th>
-								<td>{h.mandates}</td>
-								<td>{h.alerts}</td>
-								<td>{h.clicks}</td>
-								<td>{h.rate === null ? '-' : `${h.rate} %`}</td>
-								<td>{h.signups}</td>
-								<td>{h.confirmations}</td>
-								<td>{h.unsubscribes}</td>
+								<th scope="col">Mois</th>
+								<th scope="col">Mandats</th>
+								<th scope="col">Alertes</th>
+								<th scope="col">Clics</th>
+								<th scope="col">Taux</th>
+								<th scope="col">Inscriptions</th>
+								<th scope="col">Confirmations</th>
+								<th scope="col">Désinscriptions</th>
 							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{:else}
-			<p class="empty">
-				Pas encore de statistique : elles sont enregistrées à partir de maintenant.
-			</p>
-		{/if}
+						</thead>
+						<tbody>
+							{#each data.history as h (h.month)}
+								<tr>
+									<th scope="row">{h.month}</th>
+									<td>{h.mandates}</td>
+									<td>{h.alerts}</td>
+									<td>{h.clicks}</td>
+									<td>{h.rate === null ? '-' : `${h.rate} %`}</td>
+									<td>{h.signups}</td>
+									<td>{h.confirmations}</td>
+									<td>{h.unsubscribes}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{:else}
+				<p class="empty">
+					Pas encore de statistique : elles sont enregistrées à partir de maintenant.
+				</p>
+			{/if}
+		</section>
 	</section>
 </div>
 
@@ -297,10 +324,11 @@
 	.page {
 		display: flex;
 		flex-direction: column;
-		gap: 1.5rem;
+		gap: 2.5rem;
 	}
 	h1,
-	h2 {
+	h2,
+	h3 {
 		color: var(--na-ink);
 	}
 	h1 {
@@ -309,7 +337,25 @@
 		font-size: 2rem;
 		font-weight: 700;
 	}
-	h2 {
+	.group {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+		margin: 0;
+	}
+	.group-head h2 {
+		margin: 0;
+		padding-top: 0.25rem;
+		font-family: var(--na-font-title);
+		font-size: 1.5rem;
+		font-weight: 700;
+	}
+	.group-head p {
+		margin: 0.125rem 0 0;
+		font-size: 0.9375rem;
+		color: var(--na-muted);
+	}
+	h3 {
 		margin: 0 0 0.25rem;
 		font-family: var(--na-font-title);
 		font-size: 1.25rem;
@@ -406,7 +452,7 @@
 		text-align: left;
 		font-weight: 600;
 	}
-	h3 {
+	h4 {
 		margin: 1.25rem 0 0.5rem;
 		font-size: 0.875rem;
 		font-weight: 600;
@@ -446,6 +492,19 @@
 		padding: 0.625rem 0;
 		border-top: 1px solid #eef2f1;
 		font-size: 0.875rem;
+	}
+	@media (min-width: 900px) {
+		.top.two {
+			display: grid;
+			grid-auto-flow: column;
+			grid-template-rows: repeat(5, auto);
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			column-gap: 2.5rem;
+		}
+		.top.two li:nth-child(6) {
+			border-top: 0;
+			padding-top: 0;
+		}
 	}
 	.top li:first-child {
 		border-top: 0;
@@ -509,6 +568,12 @@
 	@media (max-width: 720px) {
 		h1 {
 			font-size: 1.5rem;
+		}
+		.page {
+			gap: 2rem;
+		}
+		.group-head h2 {
+			font-size: 1.25rem;
 		}
 		.grid {
 			grid-template-columns: minmax(0, 1fr);
