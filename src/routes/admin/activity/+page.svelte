@@ -27,11 +27,11 @@
 		</p>
 	</div>
 
-	<section class="group" aria-labelledby="g-A">
-		<div class="group-head">
-			<h2 id="g-A">Abonnés</h2>
+	<details class="group" open>
+		<summary class="group-head">
+			<h2>Abonnés</h2>
 			<p>Combien ils sont, comment ils arrivent et pourquoi ils partent.</p>
-		</div>
+		</summary>
 		<div class="grid">
 			<section class="box">
 				<h3>Évolution des abonnés</h3>
@@ -108,13 +108,13 @@
 				{/if}
 			</section>
 		</div>
-	</section>
+	</details>
 
-	<section class="group" aria-labelledby="g-E">
-		<div class="group-head">
-			<h2 id="g-E">Engagement</h2>
+	<details class="group">
+		<summary class="group-head">
+			<h2>Engagement</h2>
 			<p>Ce que les abonnés font des alertes : clics sur les liens des emails.</p>
-		</div>
+		</summary>
 		<section class="box">
 			<h3>Abonnés actifs</h3>
 			<p class="sub">Abonnés confirmés ayant cliqué sur au moins un mandat dans la période.</p>
@@ -230,13 +230,13 @@
 				<p class="empty">Aucun clic sur un mandat pour l’instant.</p>
 			{/if}
 		</section>
-	</section>
+	</details>
 
-	<section class="group" aria-labelledby="g-M">
-		<div class="group-head">
-			<h2 id="g-M">Mandats et envois</h2>
+	<details class="group">
+		<summary class="group-head">
+			<h2>Mandats et envois</h2>
 			<p>Ce que publie CRNATA et ce que NotifArc envoie.</p>
-		</div>
+		</summary>
 		<div class="grid">
 			<section class="box">
 				<h3>Mandats publiés par mois</h3>
@@ -272,13 +272,13 @@
 				{/if}
 			</section>
 		</div>
-	</section>
+	</details>
 
-	<section class="group" aria-labelledby="g-H">
-		<div class="group-head">
-			<h2 id="g-H">Historique</h2>
+	<details class="group">
+		<summary class="group-head">
+			<h2>Historique</h2>
 			<p>Statistiques anonymes, conservées sans limite de durée.</p>
-		</div>
+		</summary>
 		<section class="box">
 			{#if data.history.length}
 				<div class="scroll">
@@ -317,14 +317,14 @@
 				</p>
 			{/if}
 		</section>
-	</section>
+	</details>
 </div>
 
 <style>
 	.page {
 		display: flex;
 		flex-direction: column;
-		gap: 2.5rem;
+		gap: 1.5rem;
 	}
 	h1,
 	h2,
@@ -338,19 +338,64 @@
 		font-weight: 700;
 	}
 	.group {
-		display: flex;
-		flex-direction: column;
-		gap: 1.5rem;
 		margin: 0;
 	}
-	.group-head h2 {
+	.group[open] > .group-head {
+		margin-bottom: 1.5rem;
+	}
+	/* Contenu ouvert : blocs espacés comme le reste de la page. */
+	.group > :not(summary) + :not(summary) {
+		margin-top: 1.5rem;
+	}
+	.group-head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: 1rem;
 		margin: 0;
-		padding-top: 0.25rem;
+		padding: 0.75rem 1rem 0.75rem 0;
+		border-bottom: 1px solid var(--na-border);
+		list-style: none;
+		cursor: pointer;
+	}
+	.group-head::-webkit-details-marker {
+		display: none;
+	}
+	/* Chevron (remplace celui de Pico) : vers le bas fermé, vers le haut ouvert. */
+	.group-head::after {
+		content: '';
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		float: none;
+		width: 0.625rem;
+		height: 0.625rem;
+		margin: 0;
+		border-right: 2px solid var(--na-muted);
+		border-bottom: 2px solid var(--na-muted);
+		background: none;
+		transform: rotate(45deg);
+		transition: transform 0.15s ease;
+	}
+	.group[open] > .group-head::after {
+		transform: rotate(-135deg);
+	}
+	.group-head:hover h2 {
+		color: var(--na-teal);
+	}
+	.group-head:focus-visible {
+		outline: 2px solid var(--na-teal);
+		outline-offset: 4px;
+		border-radius: 4px;
+	}
+	.group-head h2 {
+		grid-column: 1;
+		margin: 0;
 		font-family: var(--na-font-title);
 		font-size: 1.5rem;
 		font-weight: 700;
 	}
 	.group-head p {
+		grid-column: 1;
 		margin: 0.125rem 0 0;
 		font-size: 0.9375rem;
 		color: var(--na-muted);
@@ -568,9 +613,6 @@
 	@media (max-width: 720px) {
 		h1 {
 			font-size: 1.5rem;
-		}
-		.page {
-			gap: 2rem;
 		}
 		.group-head h2 {
 			font-size: 1.25rem;
