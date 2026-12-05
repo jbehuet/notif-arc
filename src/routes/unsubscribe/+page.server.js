@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { StatsStore } from '$lib/shared/statsStore.js';
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 
@@ -48,7 +49,12 @@ export const actions = {
 		}
 
 		if (subscriber.status !== 'unsubscribed') {
-			await subscribersStore.createOrUpdate({ ...subscriber, status: 'unsubscribed' });
+			await subscribersStore.createOrUpdate({
+				...subscriber,
+				status: 'unsubscribed',
+				unsubscribedAt: Date.now()
+			});
+			await new StatsStore(Bucket()).increment({ unsubscribes: 1 });
 		}
 
 		return {

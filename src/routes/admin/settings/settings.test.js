@@ -14,25 +14,23 @@ describe('admin, paramètres', () => {
 	beforeEach(() => reset({}));
 
 	it('enregistre les réglages', async () => {
-		const res = await post({ inactiveDays: '60', clicksRetentionMonths: '12', alertsPaused: 'on' });
+		const res = await post({
+			inactiveAlerts: '10',
+			detailRetentionMonths: '24',
+			alertsPaused: 'on'
+		});
 		expect(res).toEqual({ saved: true });
 		expect(JSON.parse(state.store.data.get('settings.json'))).toMatchObject({
-			inactiveDays: 60,
-			clicksRetentionMonths: 12,
+			inactiveAlerts: 10,
+			detailRetentionMonths: 24,
 			alertsPaused: true
 		});
 	});
 
 	it('refuse une valeur hors limites, sans rien enregistrer', async () => {
-		const res = await post({ inactiveDays: '5', clicksRetentionMonths: '6' });
+		const res = await post({ inactiveAlerts: '1', detailRetentionMonths: '12' });
 		expect(res.status).toBe(400);
-		expect(res.data.field).toBe('inactiveDays');
+		expect(res.data.field).toBe('inactiveAlerts');
 		expect(state.store.data.has('settings.json')).toBe(false);
-	});
-
-	it('refuse une conservation plus courte que le seuil d’inactivité', async () => {
-		const res = await post({ inactiveDays: '120', clicksRetentionMonths: '3' });
-		expect(res.status).toBe(400);
-		expect(res.data.field).toBe('clicksRetentionMonths');
 	});
 });

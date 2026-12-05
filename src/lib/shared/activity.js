@@ -9,10 +9,11 @@
 import crypto from 'node:crypto';
 
 export const CLICKS_PREFIX = 'activity/clicks/';
-/** Durée de conservation des clics par défaut (réglable dans l'admin, voir settings.js). */
-export const CLICKS_RETENTION_DAYS = 183;
-/** Seuil d'inactivité par défaut, en jours (réglable dans l'admin, voir settings.js). */
-export const INACTIVE_DAYS = 90;
+export const SENDS_PREFIX = 'activity/sends/';
+/** Durée de conservation par défaut (réglable dans l'admin, voir settings.js). */
+export const CLICKS_RETENTION_DAYS = 366;
+/** Seuil d'inactivité par défaut : alertes reçues sans clic (réglable dans l'admin). */
+export const INACTIVE_ALERTS = 8;
 
 const DAY = 24 * 60 * 60 * 1000;
 const ID_RE = /^[0-9a-f]{16}$/;
@@ -50,24 +51,26 @@ export const isExpiredClick = (key, now = Date.now(), days = CLICKS_RETENTION_DA
 };
 
 /**
- * Abonné inactif : confirmé, et ni clic ni confirmation depuis INACTIVE_DAYS, en ne
- * comptant qu'à partir du début du suivi (les anciens emails n'ont pas d'identifiant).
- * @param {{ status: string, confirmedAt?: number, ts?: number }} subscriber
- * @param {number | null} lastClick
- * @param {number | null} trackingStart premier clic enregistré
+ * Alertes reçues : un fichier par mois, « activity/sends/AAAA-MM.json », écrit par la
+ * tâche planifiée seule (pas d'écriture concurrente) : { identifiant: [horodatages] }.
  */
-export function isInactive(
-	subscriber,
-	lastClick,
-	trackingStart,
-	now = Date.now(),
-	days = INACTIVE_DAYS
-) {
-	if (subscriber.status !== 'confirmed' || !trackingStart) return false;
-	const since = Math.max(
-		lastClick ?? 0,
-		subscriber.confirmedAt ?? subscriber.ts ?? 0,
-		trackingStart
-	);
-	return now - since > days * DAY;
+export const sendsKey = (time) => {
+	const d = new Date(time);
+	return `${SENDS_PREFIX}${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}.json`;
+};
+
+/** Le fichier mensuel d'alertes est-il entièrement plus ancien que la durée de conservation ? */
+export function isExpiredSends(key, now = Date.now(), days = CLICKS_RETENTION_DAYS) {
+	const m = String(key).match(/^activity\/sends\/(\d{4})-(\d{2})\.json$/);
+	if (!m) return false;
+	const endOfMonth = Date.UTC(Number(m[1]), Number(m[2]), 1);
+	return endOfMonth < now - days * DAY;
+}
+
+/**
+ * Abonné inactif : confirmé, et au moins `threshold` alertes reçues depuis son dernier clic
+ * (ou depuis le début du suivi). Hors saison, sans alerte, le compteur n'avance pas.
+ */
+export function isInactive(subscriber, alertsSinceClick, threshold = INACTIVE_ALERTS) {
+	return subscriber.status === 'confirmed' && alertsSinceClick >= threshold;
 }

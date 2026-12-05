@@ -19,10 +19,25 @@ describe('statistiques d’activité', () => {
 		{ time: NOW - 60 * DAY, id: activityId('tb'), category: 'tir18m' },
 		{ time: NOW - 150 * DAY, id: activityId('tc'), category: null }
 	];
-	const stats = activityStats({ subscribers, clicks, now: NOW });
+	// Alertes reçues : « a » en a reçu 2 après son dernier clic ; « e » (jamais cliqué) 9.
+	const sends = new Map([
+		[activityId('ta'), [NOW - 10 * DAY, NOW - 0.5 * DAY, NOW - 0.2 * DAY]],
+		[activityId('te'), Array.from({ length: 9 }, (_, i) => NOW - i * 7 * DAY)]
+	]);
+	const stats = activityStats({ subscribers, clicks, sends, now: NOW });
 
-	it('dernier clic et inactifs', () => {
-		expect(stats.bySubscriber.get('a@x.fr').lastClick).toBe(NOW - DAY);
+	it('dernier clic, alertes reçues et inactifs (en alertes sans clic)', () => {
+		expect(stats.bySubscriber.get('a@x.fr')).toMatchObject({
+			lastClick: NOW - DAY,
+			lastClickCategory: 'tir18m',
+			clicks: 2,
+			received: 3,
+			alertsSinceClick: 2,
+			inactive: false
+		});
+		expect(stats.bySubscriber.get('e@x.fr')).toMatchObject({ received: 9, alertsSinceClick: 9 });
+		// « b » n'a reçu aucune alerte : pas inactif, même sans clic récent (hors saison).
+		expect(stats.bySubscriber.get('b@x.fr').inactive).toBe(false);
 		expect(stats.bySubscriber.get('d@x.fr').lastClick).toBeNull();
 		expect(stats.bySubscriber.get('e@x.fr').inactive).toBe(true);
 		expect(stats.bySubscriber.get('a@x.fr').inactive).toBe(false);

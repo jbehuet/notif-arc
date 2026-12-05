@@ -4,8 +4,10 @@ import {
 	clickKey,
 	isExpiredClick,
 	isInactive,
+	isExpiredSends,
+	sendsKey,
 	parseClickKey,
-	INACTIVE_DAYS
+	INACTIVE_ALERTS
 } from './activity.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -31,26 +33,27 @@ describe('activité des abonnés', () => {
 		expect(parseClickKey('logs/123.json')).toBeNull();
 	});
 
-	it('suppression des clics de plus de 6 mois', () => {
+	it('suppression des clics plus anciens que la durée de conservation', () => {
 		const id = activityId('t');
-		expect(isExpiredClick(clickKey(NOW - 200 * DAY, id, 'nature'), NOW)).toBe(true);
-		expect(isExpiredClick(clickKey(NOW - 10 * DAY, id, 'nature'), NOW)).toBe(false);
+		expect(isExpiredClick(clickKey(NOW - 400 * DAY, id, 'nature'), NOW)).toBe(true);
+		expect(isExpiredClick(clickKey(NOW - 200 * DAY, id, 'nature'), NOW)).toBe(false);
+		expect(isExpiredClick(clickKey(NOW - 200 * DAY, id, 'nature'), NOW, 183)).toBe(true);
 		expect(isExpiredClick('logs/1.json', NOW)).toBe(false);
 	});
 
-	it('inactif : confirmé, sans clic depuis 90 jours, compté depuis le début du suivi', () => {
-		const old = { status: 'confirmed', confirmedAt: NOW - 400 * DAY };
-		const start = NOW - 200 * DAY;
-		expect(isInactive(old, null, start, NOW)).toBe(true);
-		expect(isInactive(old, NOW - 10 * DAY, start, NOW)).toBe(false);
-		// Suivi récent : on ne peut pas encore juger.
-		expect(isInactive(old, null, NOW - 30 * DAY, NOW)).toBe(false);
-		expect(isInactive(old, null, null, NOW)).toBe(false);
-		// Inscription récente.
-		expect(isInactive({ status: 'confirmed', confirmedAt: NOW - 20 * DAY }, null, start, NOW)).toBe(
-			false
-		);
-		expect(isInactive({ ...old, status: 'unsubscribed' }, null, start, NOW)).toBe(false);
-		expect(INACTIVE_DAYS).toBe(90);
+	it('fichiers mensuels d’alertes reçues : clé et expiration', () => {
+		expect(sendsKey(Date.UTC(2026, 11, 5))).toBe('activity/sends/2026-12.json');
+		expect(isExpiredSends('activity/sends/2025-01.json', NOW, 183)).toBe(true);
+		expect(isExpiredSends(sendsKey(NOW), NOW, 183)).toBe(false);
+		expect(isExpiredSends('stats/2025-01.json', NOW, 1)).toBe(false);
+	});
+
+	it('inactif : confirmé et au moins N alertes reçues sans clic', () => {
+		const ok = { status: 'confirmed' };
+		expect(isInactive(ok, 8)).toBe(true);
+		expect(isInactive(ok, 7)).toBe(false);
+		expect(isInactive(ok, 3, 3)).toBe(true);
+		expect(isInactive({ status: 'unsubscribed' }, 20)).toBe(false);
+		expect(INACTIVE_ALERTS).toBe(8);
 	});
 });

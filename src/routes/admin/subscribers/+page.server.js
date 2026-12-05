@@ -1,12 +1,14 @@
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { sanitizeCategories } from '$lib/shared/categories.js';
+import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
 import { departmentsLabel, sanitizeDepartments } from '$lib/shared/departments.js';
 import { recentRuns } from '$lib/server/runs.js';
 import { shortDate, shortDateTime, sinceLabel } from '$lib/server/format.js';
-import { loadClicks } from '$lib/server/activity.js';
+import { loadClicks, loadSends } from '$lib/server/activity.js';
 import { activityStats } from '$lib/shared/activityStats.js';
 import { SettingsStore } from '$lib/shared/settings.js';
+
+const categoryLabel = (slug) => CATEGORIES.find((c) => c.slug === slug)?.label ?? null;
 
 export const load = async () => {
 	// Accès réservé : vérifié par src/hooks.server.js (session admin).
@@ -17,22 +19,39 @@ export const load = async () => {
 	const stats = activityStats({
 		subscribers: list,
 		clicks: await loadClicks(store),
-		inactiveDays: settings.inactiveDays
+		sends: await loadSends(store),
+		inactiveAlerts: settings.inactiveAlerts
 	});
 
-	const subscribers = [...list]
-		.sort((a, b) => (b.ts || 0) - (a.ts || 0))
-		.map((s) => ({
+	const subscribers = list.map((s) => {
+		const a = stats.bySubscriber.get(s.email) ?? {};
+		return {
 			email: s.email,
 			status: s.status,
 			anonymized: s.anonymized === true,
 			categories: sanitizeCategories(s.categories),
 			departments: sanitizeDepartments(s.departments),
 			departmentsLabel: departmentsLabel(s.departments),
+			ts: s.ts || s.confirmedAt || 0,
 			date: shortDate(s.ts || s.confirmedAt),
-			lastClick: sinceLabel(stats.bySubscriber.get(s.email)?.lastClick),
-			inactive: stats.bySubscriber.get(s.email)?.inactive ?? false
-		}));
+			// Historique (dates déjà formatées, heure de Paris).
+			signedUpAt: shortDate(s.ts),
+			confirmedAt: shortDate(s.confirmedAt),
+			preferencesUpdatedAt: shortDate(s.preferencesUpdatedAt),
+			unsubscribedAt: shortDate(s.unsubscribedAt),
+			anonymizedAt: shortDate(s.anonymizedAt),
+			// Engagement.
+			lastClickTime: a.lastClick ?? 0,
+			lastClick: sinceLabel(a.lastClick),
+			lastClickDate: shortDate(a.lastClick),
+			lastClickCategory: categoryLabel(a.lastClickCategory),
+			clicks: a.clicks ?? 0,
+			received: a.received ?? 0,
+			lastAlert: shortDate(a.lastAlert),
+			alertsSinceClick: a.alertsSinceClick ?? 0,
+			inactive: a.inactive ?? false
+		};
+	});
 
 	const count = (status) => list.filter((s) => s.status === status).length;
 	return {
@@ -46,7 +65,7 @@ export const load = async () => {
 		},
 		tracking: {
 			since: stats.trackingStart ? shortDate(stats.trackingStart) : null,
-			inactiveDays: settings.inactiveDays
+			inactiveAlerts: settings.inactiveAlerts
 		},
 		lastRun: lastRun ? { ...lastRun, when: shortDateTime(lastRun.time) } : null
 	};

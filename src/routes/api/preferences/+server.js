@@ -35,6 +35,7 @@ export const POST = async ({ request }) => {
 	if (Array.isArray(body.departments)) {
 		subscriber.departments = sanitizeDepartments(body.departments);
 	}
+	subscriber.preferencesUpdatedAt = Date.now();
 	await subscribersStore.createOrUpdate(subscriber);
 	return json({ message: 'Vos préférences ont bien été enregistrées.' });
 };

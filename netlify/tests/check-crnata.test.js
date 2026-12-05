@@ -203,4 +203,15 @@ describe('tâche planifiée check-crnata', () => {
 		await runCheck({ dryRun: false });
 		expect(state.batches).toHaveLength(1);
 	});
+
+	it('enregistre les alertes reçues par abonné et les statistiques du mois', async () => {
+		const { activityId, sendsKey } = await import('../../src/lib/shared/activity.js');
+		const { statsKey } = await import('../../src/lib/shared/statsStore.js');
+		await runCheck({ dryRun: false });
+		const month = JSON.parse(state.store.data.get(sendsKey(Date.now())));
+		expect(Object.keys(month)).toEqual([activityId('t1')]);
+		expect(month[activityId('t1')]).toHaveLength(1);
+		const stats = JSON.parse(state.store.data.get(statsKey()));
+		expect(stats).toMatchObject({ alerts: 1, mandates: { tir18m: 1 } });
+	});
 });

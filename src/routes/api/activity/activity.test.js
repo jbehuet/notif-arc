@@ -18,6 +18,8 @@ describe('POST /api/activity', () => {
 		expect(clicks()).toEqual([
 			expect.objectContaining({ id: activityId('tok'), category: 'tir18m' })
 		]);
+		const { statsKey } = await import('$lib/shared/statsStore.js');
+		expect(state.store.read(statsKey())).toEqual({ clicks: { tir18m: 1 } });
 	});
 
 	it('ignore un identifiant inconnu ou invalide, et une discipline inconnue', async () => {

@@ -3,8 +3,10 @@
 // fichier absent, ancien ou abîmé donne toujours des réglages valides.
 
 export const SETTINGS = {
-	inactiveDays: { default: 90, min: 30, max: 365 },
-	clicksRetentionMonths: { default: 6, min: 3, max: 24 },
+	/** Alertes reçues sans aucun clic avant qu'un abonné soit marqué inactif. */
+	inactiveAlerts: { default: 8, min: 3, max: 30 },
+	/** Conservation des données détaillées par abonné (clics, alertes reçues). */
+	detailRetentionMonths: { default: 12, min: 6, max: 36 },
 	alertsPaused: { default: false }
 };
 
@@ -22,16 +24,20 @@ function clampInt(value, { min, max, default: fallback }) {
 export function sanitizeSettings(input = {}) {
 	const src = input && typeof input === 'object' ? input : {};
 	return {
-		inactiveDays: clampInt(src.inactiveDays, SETTINGS.inactiveDays),
-		clicksRetentionMonths: clampInt(src.clicksRetentionMonths, SETTINGS.clicksRetentionMonths),
+		inactiveAlerts: clampInt(src.inactiveAlerts, SETTINGS.inactiveAlerts),
+		// Ancien nom du réglage (avant décembre 2026) : clicksRetentionMonths.
+		detailRetentionMonths: clampInt(
+			src.detailRetentionMonths ?? src.clicksRetentionMonths,
+			SETTINGS.detailRetentionMonths
+		),
 		alertsPaused:
 			src.alertsPaused === true || src.alertsPaused === 'on' || src.alertsPaused === 'true'
 	};
 }
 
-/** Durée de conservation des clics, en jours. */
+/** Durée de conservation des données détaillées (clics, alertes reçues), en jours. */
 export const retentionDays = (settings) =>
-	Math.round(sanitizeSettings(settings).clicksRetentionMonths * 30.5);
+	Math.round(sanitizeSettings(settings).detailRetentionMonths * 30.5);
 
 export class SettingsStore {
 	constructor(store, key = 'settings.json') {
