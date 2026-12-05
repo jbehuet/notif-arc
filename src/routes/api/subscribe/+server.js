@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import { StatsStore } from '$lib/shared/statsStore.js';
 import { mailer } from '$lib/server/mailer.js';
 import { siteUrl } from '$lib/server/config.js';
 import { signToken } from '$lib/utils/tokens.js';
@@ -46,6 +47,9 @@ export const POST = async ({ request, url }) => {
 		departments: sanitizeDepartments(body.departments),
 		ts: Date.now()
 	});
+	if (subscriber?.status !== 'pending') {
+		await new StatsStore(Bucket()).increment({ signups: 1 });
+	}
 
 	const token = signToken(clean, 'confirm', SECRET_KEY);
 	const baseUrl = siteUrl(url, APP_BASE_URL);

@@ -6,6 +6,8 @@ import { CATEGORIES, CRNATA_URLS } from '../../src/lib/shared/categories.js';
 import { alertEmail, monitorEmail } from '../../src/lib/shared/emailTemplates.js';
 import { nextMonitorState, suspiciousResult } from '../../src/lib/shared/monitor.js';
 import { SettingsStore } from '../../src/lib/shared/settings.js';
+import { StatsStore } from '../../src/lib/shared/statsStore.js';
+import { activityId, sendsKey } from '../../src/lib/shared/activity.js';
 import { filterByDepartments, sanitizeDepartments } from '../../src/lib/shared/departments.js';
 import { SubscribersStore } from '../../src/lib/shared/subscribersStore.js';
 import { EventsStore } from '../../src/lib/shared/eventsStore.js';
@@ -124,6 +126,27 @@ async function notifyAdmin(store, failures) {
 		console.log(`Alerte admin (${notify}) : ${res.status}`);
 	} catch (e) {
 		console.error('Alerte admin impossible :', e);
+	}
+}
+
+/**
+ * Après les envois : alertes reçues par abonné (fichier du mois) et statistiques
+ * mensuelles anonymes. Ne doit jamais faire échouer la tâche.
+ */
+async function recordRun(store, { sentIds, newCounts }) {
+	try {
+		const now = Date.now();
+		if (sentIds.length) {
+			const key = sendsKey(now);
+			const month = (await store.get(key, { type: 'json' }).catch(() => null)) ?? {};
+			for (const id of sentIds) (month[id] ??= []).push(now);
+			await store.set(key, JSON.stringify(month));
+		}
+		const changes = { alerts: sentIds.length };
+		for (const [cat, n] of Object.entries(newCounts)) changes[`mandates.${cat}`] = n;
+		await new StatsStore(store).increment(changes, now);
+	} catch (e) {
+		console.error('Enregistrement de l’activité impossible :', e);
 	}
 }
 
@@ -316,6 +339,7 @@ export async function runCheck({ dryRun = false }) {
 		segments.get(sig).users.push(user);
 	}
 
+	const sentIds = [];
 	for (const [sig, seg] of segments) {
 		// Nouveaux mandats et mandats connus de ces disciplines, dans les départements choisis.
 		const pick = (byCat) =>
@@ -365,11 +389,26 @@ export async function runCheck({ dryRun = false }) {
 			const { status, text } = await mailer.sendBatch(chunk);
 			console.log('Resend:', status, text);
 			log.traces.push(`${ts} - Resend: ${status} : ${text}`);
-			if (status >= 200 && status < 300) sent += chunk.length;
+			if (status >= 200 && status < 300) {
+				sent += chunk.length;
+				// Alertes reçues par abonné (identifiant d'activité, pas d'email) : inactivité.
+				for (const user of seg.users.slice(i, i + 100)) {
+					if (user.token) sentIds.push(activityId(user.token));
+				}
+			}
 		}
 
 		console.log(`✉️  Envoyé à ${sent} utilisateur(s) pour [${sig}]`);
 		log.traces.push(`${ts} - Envoyé à ${sent} utilisateur(s) pour [${sig}]`);
+	}
+
+	if (!dryRun) {
+		await recordRun(STORE, {
+			sentIds,
+			newCounts: Object.fromEntries(
+				categories.map((c) => [c, (newEventsByCategories[c] || []).length])
+			)
+		});
 	}
 
 	if (!dryRun) {

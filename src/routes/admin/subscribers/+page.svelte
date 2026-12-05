@@ -2,6 +2,8 @@
 	import { invalidateAll } from '$app/navigation';
 	import { CATEGORIES } from '$lib/shared/categories.js';
 	import LastRun from '$lib/components/admin/LastRun.svelte';
+	import EngagementGauge from '$lib/components/admin/EngagementGauge.svelte';
+	import SubscriberDetail from '$lib/components/admin/SubscriberDetail.svelte';
 
 	let { data } = $props();
 
@@ -13,33 +15,51 @@
 		anonymized: { label: 'Anonymisé', dot: '#9aa8ad' }
 	};
 	const statusOf = (s) => (s.anonymized ? STATUS.anonymized : STATUS[s.status]);
-	const FILTERS = [
-		['all', 'Tous'],
-		['confirmed', 'Confirmés'],
-		['pending', 'En attente'],
-		['unsubscribed', 'Désinscrits'],
-		['inactive', `Inactifs (${data.tracking.inactiveDays} j)`]
-	];
 	const cat = (slug) => CATEGORIES.find((c) => c.slug === slug);
+	const threshold = $derived(data.tracking.inactiveAlerts);
+
+	const FILTERS = $derived([
+		['all', 'Tous', data.meta.total],
+		['confirmed', 'Confirmés', data.meta.confirmed],
+		['pending', 'En attente', data.meta.pending],
+		['unsubscribed', 'Désinscrits', data.meta.unsubscribed],
+		['inactive', 'Inactifs', data.meta.inactive]
+	]);
+	const SORTS = {
+		recent: { label: 'Inscription récente', fn: (a, b) => b.ts - a.ts },
+		engagement: {
+			label: 'Moins engagés d’abord',
+			fn: (a, b) => b.alertsSinceClick - a.alertsSinceClick || b.ts - a.ts
+		},
+		lastClick: { label: 'Dernier clic', fn: (a, b) => b.lastClickTime - a.lastClickTime }
+	};
+	const PAGE = 50;
 
 	let filter = $state('all');
+	let sort = $state('recent');
 	let q = $state('');
+	let shown = $state(PAGE);
 	let busy = $state('');
-	// Mobile : abonné dont le détail est déplié.
-	let openEmail = $state('');
 	let message = $state('');
+	let selectedEmail = $state('');
 
 	const rows = $derived(
-		data.subscribers.filter(
-			(s) =>
-				(filter === 'all' || s.status === filter || (filter === 'inactive' && s.inactive)) &&
-				(!q.trim() || s.email.includes(q.trim().toLowerCase()))
-		)
+		data.subscribers
+			.filter(
+				(s) =>
+					(filter === 'all' || s.status === filter || (filter === 'inactive' && s.inactive)) &&
+					(!q.trim() || s.email.includes(q.trim().toLowerCase()))
+			)
+			.sort(SORTS[sort].fn)
 	);
+	const visible = $derived(rows.slice(0, shown));
+	const selected = $derived(data.subscribers.find((s) => s.email === selectedEmail));
+
 	const stats = $derived([
 		{ label: 'Confirmés', value: data.meta.confirmed, dot: STATUS.confirmed.dot },
 		{ label: 'En attente', value: data.meta.pending, dot: STATUS.pending.dot },
 		{ label: 'Désinscrits', value: data.meta.unsubscribed, dot: STATUS.unsubscribed.dot },
+		{ label: 'Inactifs', value: data.meta.inactive, dot: '#c9472a' },
 		{ label: 'Total', value: data.meta.total, dot: 'var(--na-ink)' }
 	]);
 
@@ -51,32 +71,39 @@
 	};
 
 	async function act(s) {
-		if (!window.confirm(CONFIRM[s.status](s.email))) return;
+		const key = s.status;
+		if (!window.confirm(CONFIRM[key](s.email))) return;
 		busy = s.email;
 		message = '';
 		try {
 			const res = await fetch('/api/subscribers', {
-				method: s.status === 'unsubscribed' ? 'DELETE' : 'PUT',
+				method: key === 'unsubscribed' ? 'DELETE' : 'PUT',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify(
-					s.status === 'unsubscribed'
+					key === 'unsubscribed'
 						? { email: s.email }
-						: { email: s.email, status: s.status === 'pending' ? 'pending' : 'unsubscribed' }
+						: { email: s.email, status: key === 'pending' ? 'pending' : 'unsubscribed' }
 				)
 			});
 			if (!res.ok) throw new Error(String(res.status));
 			message =
-				s.status === 'pending'
-					? `Email de confirmation renvoyé à ${s.email}.`
-					: s.status === 'unsubscribed'
-						? 'Abonné anonymisé : son adresse est effacée.'
-						: 'Modification enregistrée.';
+				{
+					pending: `Email de confirmation renvoyé à ${s.email}.`,
+					unsubscribed: 'Abonné anonymisé : son adresse est effacée.',
+					preferences: `Lien des préférences envoyé à ${s.email}.`
+				}[key] ?? 'Modification enregistrée.';
+			if (key === 'unsubscribed') selectedEmail = '';
 			await invalidateAll();
 		} catch {
 			message = 'L’action a échoué. Réessayez.';
 		} finally {
 			busy = '';
 		}
+	}
+
+	function actionsFor(s) {
+		const st = statusOf(s);
+		return st?.action ? [{ label: st.action, danger: st.danger, onclick: () => act(s) }] : [];
 	}
 </script>
 
@@ -111,77 +138,93 @@
 	<section class="box">
 		<div class="toolbar">
 			<label for="search" class="visually-hidden">Rechercher un email</label>
-			<input id="search" type="search" placeholder="Rechercher un email" bind:value={q} />
+			<input
+				id="search"
+				type="search"
+				placeholder="Rechercher un email"
+				bind:value={q}
+				oninput={() => (shown = PAGE)}
+			/>
 			<div class="filters" aria-label="Filtrer par statut">
-				{#each FILTERS as [key, label] (key)}
+				{#each FILTERS as [key, label, n] (key)}
 					<button
 						type="button"
 						class="chip"
 						aria-pressed={filter === key}
-						onclick={() => (filter = key)}>{label}</button
+						onclick={() => {
+							filter = key;
+							shown = PAGE;
+						}}>{label} <span class="n">{n}</span></button
 					>
 				{/each}
 			</div>
+			<label class="sort">
+				<span>Trier :</span>
+				<select bind:value={sort}>
+					{#each Object.entries(SORTS) as [key, o] (key)}
+						<option value={key}>{o.label}</option>
+					{/each}
+				</select>
+			</label>
 		</div>
 
 		{#if message}
 			<p class="na-message info notice" role="status">{message}</p>
 		{/if}
 
-		<div class="scroll">
+		<!-- Ordinateur : tableau ; un clic sur une ligne ouvre le détail. -->
+		<div class="scroll desktop">
 			<table>
 				<thead>
 					<tr>
-						<th scope="col">Email</th>
-						<th scope="col" class="hide-sm">Disciplines</th>
+						<th scope="col">Abonné</th>
+						<th scope="col">Alertes</th>
 						<th scope="col">Statut</th>
-						<th scope="col" class="hide-sm">Inscription</th>
-						<th scope="col" class="hide-sm">Activité</th>
+						<th scope="col">Engagement</th>
 						<th scope="col" class="right">Action</th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each rows as s, i (s.email)}
+					{#each visible as s (s.email)}
 						{@const st = statusOf(s)}
-						<tr>
-							<td class="email">
-								<span class="email-text">{s.email}</span>
-								<!-- Mobile : l'email déplie le détail (disciplines, départements…). -->
-								<button
-									type="button"
-									class="toggle"
-									aria-expanded={openEmail === s.email}
-									aria-controls="details-{i}"
-									onclick={() => (openEmail = openEmail === s.email ? '' : s.email)}
+						<tr class:sel={selectedEmail === s.email} onclick={() => (selectedEmail = s.email)}>
+							<td>
+								<button type="button" class="email" onclick={() => (selectedEmail = s.email)}
+									>{s.email}</button
 								>
-									<span>{s.email}</span>
-									<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"
-										><path d="M6 9l6 6 6-6" /></svg
-									>
-								</button>
+								{#if s.date}<div class="small">Inscrit le {s.date}</div>{/if}
 							</td>
-							<td class="hide-sm">
+							<td>
 								<div class="pills">
 									{#each s.categories as slug (slug)}
 										{@const c = cat(slug)}
 										<span class="pill" style="color: {c.color}; background: {c.bg}">{c.short}</span>
 									{/each}
 								</div>
-								{#if s.departments.length}
-									<div class="deps" title="Départements choisis">
-										Dép. {s.departments.join(', ')}
-									</div>
-								{/if}
+								<div class="small">
+									{s.departments.length ? `Dép. ${s.departments.join(', ')}` : 'Toute la ligue'}
+								</div>
 							</td>
 							<td>
-								<span class="status status-{s.status}" class:anon={s.anonymized}
-									>{st?.label ?? s.status}</span
-								>
+								<span class="status status-{s.status}" class:anon={s.anonymized}>{st?.label}</span>
 							</td>
-							<td class="muted hide-sm">{s.date}</td>
-							<td class="hide-sm nowrap" class:muted={!s.inactive}>
-								{#if s.inactive}<span class="inactive">Inactif</span
-									>{:else if s.anonymized}-{:else}{s.lastClick}{/if}
+							<td class="eng">
+								{#if s.anonymized}
+									<span class="small">-</span>
+								{:else if s.status === 'pending'}
+									<span class="small">Pas encore confirmé</span>
+								{:else}
+									<div class="eng-text">
+										Dernier clic {s.lastClick}
+										{#if s.inactive}<span class="inactive">Inactif</span>{/if}
+									</div>
+									{#if s.status === 'confirmed'}
+										<EngagementGauge value={s.alertsSinceClick} {threshold} />
+										<div class="small">
+											<strong>{s.alertsSinceClick} / {threshold}</strong> alertes sans clic
+										</div>
+									{/if}
+								{/if}
 							</td>
 							<td class="right">
 								{#if st?.action}
@@ -190,46 +233,67 @@
 										class="action"
 										class:danger={st.danger}
 										disabled={busy === s.email}
-										onclick={() => act(s)}>{st.action}</button
+										onclick={(e) => {
+											e.stopPropagation();
+											act(s);
+										}}>{st.action}</button
 									>
 								{/if}
 							</td>
-							{#if openEmail === s.email}
-								<td class="details" id="details-{i}">
-									<div class="pills">
-										{#each s.categories as slug (slug)}
-											{@const c = cat(slug)}
-											<span class="pill" style="color: {c.color}; background: {c.bg}"
-												>{c.label}</span
-											>
-										{:else}
-											<span class="muted">Aucune discipline</span>
-										{/each}
-									</div>
-									<dl>
-										<dt>Départements</dt>
-										<dd>{s.departmentsLabel || 'Toute la ligue'}</dd>
-										<dt>Inscription</dt>
-										<dd>{s.date || '-'}</dd>
-										<dt>Activité</dt>
-										<dd>{s.inactive ? 'Inactif' : s.lastClick}</dd>
-									</dl>
-								</td>
-							{/if}
 						</tr>
 					{/each}
 				</tbody>
 			</table>
 		</div>
+
+		<!-- Mobile : cartes ; un appui ouvre le détail en plein écran. -->
+		<ul class="cards mobile">
+			{#each visible as s (s.email)}
+				{@const st = statusOf(s)}
+				<li>
+					<button type="button" class="card" onclick={() => (selectedEmail = s.email)}>
+						<span class="card-email">{s.email}</span>
+						<span class="chev" aria-hidden="true">›</span>
+						<span class="card-row">
+							<span class="status status-{s.status}" class:anon={s.anonymized}>{st?.label}</span>
+							{#if s.status === 'confirmed'}
+								<EngagementGauge value={s.alertsSinceClick} {threshold} />
+								<span class="small nowrap">{s.alertsSinceClick}/{threshold}</span>
+							{/if}
+							{#if s.inactive}<span class="inactive">Inactif</span>{/if}
+						</span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+
 		{#if rows.length === 0}
 			<p class="empty">Aucun abonné ne correspond à ces critères.</p>
 		{/if}
-		<p class="foot">
-			« Anonymiser » (demande de suppression) efface l’adresse définitivement et garde la ligne dans
-			l’historique, sans donnée personnelle. Une confirmation est demandée avant chaque action.
-		</p>
+		<div class="foot">
+			<span>
+				<span class="desktop-inline">Cliquez sur une ligne pour voir le détail.</span>
+				« Anonymiser » (demande de suppression) efface l’adresse et garde la ligne dans l’historique.
+			</span>
+			{#if rows.length > shown}
+				<button type="button" class="more" onclick={() => (shown += PAGE)}>
+					{shown} sur {rows.length}, afficher plus
+				</button>
+			{/if}
+		</div>
 	</section>
 </div>
+
+{#if selected}
+	<SubscriberDetail
+		s={selected}
+		{threshold}
+		statusLabel={statusOf(selected)?.label}
+		actions={actionsFor(selected)}
+		busy={busy === selected.email}
+		onclose={() => (selectedEmail = '')}
+	/>
+{/if}
 
 <style>
 	.page {
@@ -245,10 +309,8 @@
 		gap: 0.75rem;
 	}
 	h1 {
-		color: var(--na-ink);
-	}
-	h1 {
 		margin: 0 0 0.25rem;
+		color: var(--na-ink);
 		font-family: var(--na-font-title);
 		font-size: 2rem;
 		font-weight: 700;
@@ -260,11 +322,11 @@
 	}
 	.stats {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-		gap: 1rem;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0.75rem;
 	}
 	.stat {
-		padding: 1.125rem 1.25rem;
+		padding: 0.875rem 1rem;
 		border: 1px solid var(--na-border);
 		border-radius: 14px;
 		background: #fff;
@@ -272,8 +334,8 @@
 	.stat-label {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.875rem;
+		gap: 0.375rem;
+		font-size: 0.8125rem;
 		color: var(--na-muted);
 	}
 	.dot {
@@ -282,9 +344,9 @@
 		border-radius: 50%;
 	}
 	.stat-value {
-		margin-top: 0.375rem;
+		margin-top: 0.25rem;
 		font-family: var(--na-font-title);
-		font-size: 2.125rem;
+		font-size: 1.75rem;
 		font-weight: 700;
 	}
 	.box {
@@ -298,14 +360,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem;
-		padding: 1rem 1.25rem;
+		gap: 0.625rem;
+		padding: 0.875rem 1.125rem;
 		border-bottom: 1px solid var(--na-border);
 	}
 	.toolbar input {
-		flex: 1 1 260px;
+		flex: 1 1 220px;
 		min-width: 0;
-		min-height: 2.75rem;
+		height: 2.625rem;
 		margin: 0;
 		padding: 0 0.875rem 0 2.5rem;
 		border: 1px solid var(--na-border-strong);
@@ -320,20 +382,45 @@
 	}
 	.chip {
 		width: auto;
-		min-height: 2.75rem;
+		height: 2.625rem;
 		margin: 0;
-		padding: 0 0.875rem;
+		padding: 0 0.75rem;
 		border: 1px solid var(--na-border-strong);
 		border-radius: 10px;
 		background: #fff;
 		color: var(--na-ink);
 		font-size: 0.875rem;
 		font-weight: 600;
+		white-space: nowrap;
+	}
+	.chip .n {
+		opacity: 0.65;
+		font-weight: 500;
 	}
 	.chip[aria-pressed='true'] {
 		border-color: var(--na-ink);
 		background: var(--na-ink);
 		color: #fff;
+	}
+	.sort {
+		margin-left: auto;
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		margin: 0;
+		font-size: 0.8125rem;
+		color: var(--na-muted);
+	}
+	.sort select {
+		width: auto;
+		height: 2.625rem;
+		margin: 0;
+		padding: 0 2.25rem 0 0.75rem;
+		border: 1px solid var(--na-border-strong);
+		border-radius: 10px;
+		color: var(--na-ink);
+		font-size: 0.875rem;
+		font-weight: 600;
 	}
 	.notice {
 		margin: 1rem 1.25rem 0;
@@ -343,24 +430,37 @@
 	}
 	table {
 		width: 100%;
-		min-width: 860px;
+		min-width: 900px;
 		margin: 0;
 		border-collapse: collapse;
 		font-size: 0.875rem;
 	}
 	th {
-		padding: 0.75rem;
+		padding: 0.625rem 0.875rem;
 		background: #fafbfb;
 		color: var(--na-muted);
+		font-size: 0.8125rem;
 		font-weight: 600;
 		text-align: left;
 		border: 0;
 	}
 	td {
-		padding: 0.75rem;
+		padding: 0.75rem 0.875rem;
 		border: 0;
 		border-top: 1px solid #eef2f1;
 		vertical-align: middle;
+	}
+	tbody tr {
+		cursor: pointer;
+	}
+	tbody tr:hover td {
+		background: #fafcfb;
+	}
+	tr.sel td {
+		background: #f2f8f7;
+	}
+	tr.sel td:first-child {
+		box-shadow: inset 3px 0 var(--na-teal);
 	}
 	th:first-child,
 	td:first-child {
@@ -374,50 +474,52 @@
 		text-align: right;
 	}
 	.email {
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 0.8125rem;
+		width: auto;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--na-ink);
+		font:
+			0.8125rem ui-monospace,
+			SFMono-Regular,
+			Menlo,
+			monospace;
+		text-align: left;
 	}
-	.toggle,
-	.details {
-		display: none;
+	.email:focus-visible {
+		outline: 3px solid color-mix(in srgb, var(--na-teal) 45%, transparent);
+		outline-offset: 2px;
 	}
-	.muted {
+	.small {
+		margin-top: 0.125rem;
+		font-size: 0.75rem;
 		color: var(--na-muted);
+	}
+	.small strong {
+		color: var(--na-ink);
 	}
 	.nowrap {
 		white-space: nowrap;
-	}
-	.inactive {
-		display: inline-flex;
-		padding: 0.125rem 0.5rem;
-		border-radius: 999px;
-		background: #fbe9e4;
-		color: #8a2a12;
-		font-size: 0.75rem;
-		font-weight: 600;
 	}
 	.pills {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem;
 	}
-	.deps {
-		margin-top: 0.25rem;
-		font-size: 0.75rem;
-		color: var(--na-muted);
-	}
 	.pill {
-		padding: 0.125rem 0.5rem;
+		padding: 0.0625rem 0.5rem;
 		border-radius: 999px;
 		font-size: 0.75rem;
 		font-weight: 600;
 	}
 	.status {
 		display: inline-flex;
-		padding: 0.1875rem 0.625rem;
+		padding: 0.125rem 0.625rem;
 		border-radius: 999px;
 		font-size: 0.8125rem;
 		font-weight: 600;
+		white-space: nowrap;
 	}
 	.status-confirmed {
 		color: #1f5e40;
@@ -427,16 +529,35 @@
 		color: #8a5508;
 		background: #fbefd9;
 	}
-	.status.anon {
-		font-style: italic;
-	}
 	.status-unsubscribed {
 		color: var(--na-muted);
 		background: #eef2f1;
 	}
+	.status.anon {
+		font-style: italic;
+	}
+	.eng {
+		min-width: 11rem;
+	}
+	.eng-text {
+		margin-bottom: 0.375rem;
+		font-size: 0.8125rem;
+		color: var(--na-text-2);
+	}
+	.inactive {
+		display: inline-flex;
+		margin-left: 0.25rem;
+		padding: 0.0625rem 0.5rem;
+		border-radius: 999px;
+		background: #fbe9e4;
+		color: #8a2a12;
+		font-size: 0.75rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
 	.action {
 		width: 7.75rem;
-		min-height: 2.5rem;
+		min-height: 2.375rem;
 		margin: 0;
 		padding: 0 0.75rem;
 		border: 1px solid var(--na-teal);
@@ -450,6 +571,9 @@
 		border-color: #e3b3a6;
 		color: #a8361b;
 	}
+	.mobile {
+		display: none;
+	}
 	.empty {
 		margin: 0;
 		padding: 2rem;
@@ -458,11 +582,26 @@
 		color: var(--na-muted);
 	}
 	.foot {
-		margin: 0;
-		padding: 0.875rem 1.25rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		padding: 0.75rem 1.25rem;
 		border-top: 1px solid var(--na-border);
-		font-size: 0.8125rem;
+		font-size: 0.75rem;
 		color: var(--na-muted);
+	}
+	.more {
+		width: auto;
+		margin: 0;
+		padding: 0.375rem 0.75rem;
+		border: 1px solid var(--na-border-strong);
+		border-radius: 8px;
+		background: #fff;
+		color: var(--na-ink);
+		font-size: 0.8125rem;
+		font-weight: 600;
 	}
 	.visually-hidden {
 		position: absolute;
@@ -471,108 +610,100 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 	}
+	@media (max-width: 1100px) {
+		.stats {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
 	@media (max-width: 720px) {
 		h1 {
 			font-size: 1.5rem;
 		}
 		.stats {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 0.625rem;
+			gap: 0.5rem;
+		}
+		.stat:last-child {
+			grid-column: 1 / -1;
 		}
 		.stat-value {
-			font-size: 1.625rem;
+			font-size: 1.375rem;
 		}
-		/* Sur mobile : une carte par abonné, email sur toute la largeur, puis statut et
-		   action sur la même ligne. */
-		table {
-			min-width: 0;
+		.toolbar {
+			padding: 0.75rem;
 		}
-		thead,
-		.hide-sm {
+		/* Filtres sur une ligne qui défile. */
+		.filters {
+			flex-wrap: nowrap;
+			width: 100%;
+			overflow-x: auto;
+			scrollbar-width: none;
+			mask-image: linear-gradient(to right, #000 85%, transparent);
+		}
+		.filters::-webkit-scrollbar {
 			display: none;
 		}
-		tbody tr {
+		.chip {
+			flex: 0 0 auto;
+			height: 2.25rem;
+		}
+		.chip:last-child {
+			margin-right: 1.5rem;
+		}
+		.sort,
+		.sort select {
+			width: 100%;
+		}
+		.sort select {
+			flex: 1;
+		}
+		.desktop,
+		.desktop-inline {
+			display: none;
+		}
+		.mobile {
+			display: block;
+			margin: 0;
+			padding: 0;
+		}
+		.cards li {
+			list-style: none;
+			margin: 0;
+			border-top: 1px solid #eef2f1;
+		}
+		.card {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) auto;
 			align-items: center;
 			gap: 0.5rem 0.75rem;
-			padding: 0.875rem 1.25rem;
-			border-top: 1px solid #eef2f1;
-		}
-		tbody td {
-			padding: 0;
-			border: 0;
-		}
-		td.email {
-			grid-column: 1 / -1;
-			font-size: 0.875rem;
-		}
-		.email-text {
-			display: none;
-		}
-		.toggle {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			gap: 0.5rem;
 			width: 100%;
 			margin: 0;
-			padding: 0;
+			padding: 0.875rem 1rem;
 			border: 0;
 			background: none;
 			color: var(--na-ink);
-			font: inherit;
 			text-align: left;
 		}
-		.toggle span {
-			min-width: 0;
+		.card-email {
+			font:
+				0.8125rem ui-monospace,
+				SFMono-Regular,
+				Menlo,
+				monospace;
 			overflow-wrap: anywhere;
 		}
-		.toggle svg {
-			flex: 0 0 auto;
-			fill: none;
-			stroke: var(--na-muted);
-			stroke-width: 2;
-			transition: transform 0.15s;
-		}
-		.toggle[aria-expanded='true'] svg {
-			transform: rotate(180deg);
-		}
-		.toggle:focus-visible {
-			outline: 3px solid color-mix(in srgb, var(--na-teal) 45%, transparent);
-			outline-offset: 2px;
-		}
-		tbody td.details {
-			display: block;
-			grid-column: 1 / -1;
-			margin-top: 0.25rem;
-			padding: 0.75rem;
-			border-radius: 10px;
-			background: var(--na-bg);
-		}
-		dl {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr);
-			gap: 0.25rem 0.75rem;
-			margin: 0.625rem 0 0;
-			font-size: 0.8125rem;
-		}
-		dt {
-			margin: 0;
+		.chev {
 			color: var(--na-muted);
-			font-weight: 500;
+			font-size: 1.25rem;
 		}
-		dd {
-			margin: 0;
-			color: var(--na-ink);
+		.card-row {
+			grid-column: 1 / -1;
+			display: flex;
+			align-items: center;
+			gap: 0.625rem;
 		}
-		td:first-child,
-		td:last-child {
-			padding: 0;
-		}
-		.action {
-			width: auto;
-			min-width: 7.5rem;
+		.foot {
+			padding: 0.75rem 1rem;
 		}
 	}
 </style>

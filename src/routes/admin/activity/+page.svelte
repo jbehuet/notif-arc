@@ -43,7 +43,7 @@
 				<div class="tile-label">Inactifs</div>
 				<div class="tile-value">{data.active.inactive}</div>
 				<div class="tile-sub">
-					Sans clic depuis {data.inactiveDays} jours (comptés à partir du début du suivi).
+					{data.inactiveAlerts} alertes reçues ou plus depuis leur dernier clic.
 				</div>
 			</div>
 		</div>
@@ -111,6 +111,80 @@
 			<p class="note">Un abonné peut suivre plusieurs disciplines.</p>
 		</section>
 	</div>
+
+	<div class="grid">
+		<section class="box">
+			<h2>Mandats publiés par mois</h2>
+			<p class="sub">12 derniers mois, détail par discipline au survol.</p>
+			{#if data.mandatesByMonth.every((m) => m.count === 0)}
+				<p class="empty">
+					Pas encore de statistique : elles sont enregistrées à partir de maintenant.
+				</p>
+			{:else}
+				<BarChart
+					items={data.mandatesByMonth}
+					title="Mandats publiés par mois"
+					unit="mandats"
+					unitOne="mandat"
+				/>
+			{/if}
+		</section>
+		<section class="box">
+			<h2>Alertes envoyées par mois</h2>
+			<p class="sub">Emails d’alerte envoyés aux abonnés, 12 derniers mois.</p>
+			{#if data.alertsByMonth.every((m) => m.count === 0)}
+				<p class="empty">
+					Pas encore de statistique : elles sont enregistrées à partir de maintenant.
+				</p>
+			{:else}
+				<BarChart
+					items={data.alertsByMonth}
+					title="Alertes envoyées par mois"
+					unit="alertes"
+					unitOne="alerte"
+				/>
+			{/if}
+		</section>
+	</div>
+
+	<section class="box">
+		<h2>Historique mensuel</h2>
+		<p class="sub">Statistiques anonymes, conservées sans limite de durée.</p>
+		{#if data.history.length}
+			<div class="scroll">
+				<table class="history">
+					<thead>
+						<tr>
+							<th scope="col">Mois</th>
+							<th scope="col">Mandats</th>
+							<th scope="col">Alertes</th>
+							<th scope="col">Clics</th>
+							<th scope="col">Inscriptions</th>
+							<th scope="col">Confirmations</th>
+							<th scope="col">Désinscriptions</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.history as h (h.month)}
+							<tr>
+								<th scope="row">{h.month}</th>
+								<td>{h.mandates}</td>
+								<td>{h.alerts}</td>
+								<td>{h.clicks}</td>
+								<td>{h.signups}</td>
+								<td>{h.confirmations}</td>
+								<td>{h.unsubscribes}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else}
+			<p class="empty">
+				Pas encore de statistique : elles sont enregistrées à partir de maintenant.
+			</p>
+		{/if}
+	</section>
 </div>
 
 <style>
@@ -197,6 +271,34 @@
 		text-align: center;
 		font-size: 0.875rem;
 		color: var(--na-muted);
+	}
+	.scroll {
+		overflow-x: auto;
+	}
+	.history {
+		width: 100%;
+		min-width: 560px;
+		margin: 0;
+		border-collapse: collapse;
+		font-size: 0.875rem;
+	}
+	.history th,
+	.history td {
+		padding: 0.5rem 0.75rem;
+		border: 0;
+		border-top: 1px solid #eef2f1;
+		text-align: right;
+		background: none;
+	}
+	.history thead th {
+		border-top: 0;
+		color: var(--na-muted);
+		font-weight: 600;
+		background: #fafbfb;
+	}
+	.history th:first-child {
+		text-align: left;
+		font-weight: 600;
 	}
 	h3 {
 		margin: 1.25rem 0 0.5rem;

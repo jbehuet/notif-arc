@@ -26,21 +26,44 @@ function weekStart(time) {
 }
 
 /**
- * @param {{ subscribers: any[], clicks: { time: number, id: string, category: string | null }[], now?: number, inactiveDays?: number }} p
+ * @param {{
+ *   subscribers: any[],
+ *   clicks: { time: number, id: string, category: string | null }[],
+ *   sends?: Map<string, number[]>,
+ *   now?: number,
+ *   inactiveAlerts?: number
+ * }} p
  */
-export function activityStats({ subscribers, clicks, now = Date.now(), inactiveDays }) {
-	const lastClickById = new Map();
+export function activityStats({
+	subscribers,
+	clicks,
+	sends = new Map(),
+	now = Date.now(),
+	inactiveAlerts
+}) {
+	const clicksById = new Map();
 	for (const c of clicks) {
-		if ((lastClickById.get(c.id) ?? 0) < c.time) lastClickById.set(c.id, c.time);
+		const list = clicksById.get(c.id) ?? [];
+		list.push(c);
+		clicksById.set(c.id, list);
 	}
 	const trackingStart = clicks.length ? Math.min(...clicks.map((c) => c.time)) : null;
 
 	const bySubscriber = new Map();
 	for (const s of subscribers) {
-		const lastClick = s.token ? (lastClickById.get(activityId(s.token)) ?? null) : null;
+		const id = s.token ? activityId(s.token) : null;
+		const mine = (id && clicksById.get(id)) || [];
+		const last = mine.reduce((m, c) => (!m || c.time > m.time ? c : m), null);
+		const received = ((id && sends.get(id)) || []).slice().sort((a, b) => a - b);
+		const sinceClick = received.filter((t) => t > (last?.time ?? 0));
 		bySubscriber.set(s.email, {
-			lastClick,
-			inactive: isInactive(s, lastClick, trackingStart, now, inactiveDays)
+			lastClick: last?.time ?? null,
+			lastClickCategory: last?.category ?? null,
+			clicks: mine.length,
+			received: received.length,
+			lastAlert: received.at(-1) ?? null,
+			alertsSinceClick: sinceClick.length,
+			inactive: isInactive(s, sinceClick.length, inactiveAlerts)
 		});
 	}
 

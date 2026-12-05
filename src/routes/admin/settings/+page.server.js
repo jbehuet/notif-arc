@@ -18,22 +18,16 @@ export const actions = {
 	default: async ({ request }) => {
 		const data = await request.formData();
 		const values = {
-			inactiveDays: data.get('inactiveDays'),
-			clicksRetentionMonths: data.get('clicksRetentionMonths'),
+			inactiveAlerts: data.get('inactiveAlerts'),
+			detailRetentionMonths: data.get('detailRetentionMonths'),
 			alertsPaused: data.get('alertsPaused') === 'on'
 		};
-		for (const key of ['inactiveDays', 'clicksRetentionMonths']) {
+		for (const key of ['inactiveAlerts', 'detailRetentionMonths']) {
 			const n = Number(values[key]);
 			const { min, max } = SETTINGS[key];
 			if (!Number.isInteger(n) || n < min || n > max) {
 				return fail(400, { error: `Valeur hors limites (${min} à ${max}).`, field: key });
 			}
-		}
-		if (Number(values.clicksRetentionMonths) * 30.5 <= Number(values.inactiveDays)) {
-			return fail(400, {
-				error: 'La conservation des clics doit être plus longue que le seuil d’inactivité.',
-				field: 'clicksRetentionMonths'
-			});
 		}
 		await new SettingsStore(Bucket()).set(values);
 		return { saved: true };

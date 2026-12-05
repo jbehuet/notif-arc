@@ -1,6 +1,11 @@
 // Netlify Scheduled Function — Clean logs
 import { getStore } from '@netlify/blobs';
-import { CLICKS_PREFIX, isExpiredClick } from '../../src/lib/shared/activity.js';
+import {
+	CLICKS_PREFIX,
+	SENDS_PREFIX,
+	isExpiredClick,
+	isExpiredSends
+} from '../../src/lib/shared/activity.js';
 import { SettingsStore, retentionDays } from '../../src/lib/shared/settings.js';
 
 export async function handler() {
@@ -44,12 +49,20 @@ export async function purgeLogs(dryRun = false) {
 		await Promise.allSettled(clicksToDelete.map((b) => store.delete(b.key)));
 	}
 
+	// Alertes reçues par abonné (un fichier par mois), même durée de conservation ---
+	const { blobs: sends } = await store.list({ prefix: SENDS_PREFIX });
+	const sendsToDelete = sends.filter((b) => isExpiredSends(b.key, Date.now(), keepDays));
+	if (!dryRun) {
+		await Promise.allSettled(sendsToDelete.map((b) => store.delete(b.key)));
+	}
+
 	return {
 		statusCode: 200,
 		body: JSON.stringify({
 			dryRun: dryRun,
 			deletedLogs: dryRun ? 0 : logsToDelete.length,
-			deletedClicks: dryRun ? 0 : clicksToDelete.length
+			deletedClicks: dryRun ? 0 : clicksToDelete.length,
+			deletedSendMonths: dryRun ? 0 : sendsToDelete.length
 		})
 	};
 }

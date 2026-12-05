@@ -52,44 +52,46 @@
 
 		<section class="setting">
 			<div class="text">
-				<label for="inactiveDays">Seuil d’inactivité</label>
+				<label for="inactiveAlerts">Seuil d’inactivité</label>
 				<p class="help">
-					Un abonné confirmé sans clic depuis ce nombre de jours est marqué « Inactif ». Par défaut
-					{b.inactiveDays.default} jours.
+					Un abonné confirmé qui a reçu ce nombre d’alertes depuis son dernier clic est marqué
+					«&nbsp;Inactif&nbsp;». Hors saison, sans alerte, le compteur n’avance pas. Par défaut
+					{b.inactiveAlerts.default} alertes.
 				</p>
 			</div>
 			<div class="number">
 				<input
-					id="inactiveDays"
-					name="inactiveDays"
+					id="inactiveAlerts"
+					name="inactiveAlerts"
 					type="number"
-					min={b.inactiveDays.min}
-					max={b.inactiveDays.max}
-					value={data.settings.inactiveDays}
-					aria-invalid={form?.field === 'inactiveDays' ? 'true' : undefined}
+					min={b.inactiveAlerts.min}
+					max={b.inactiveAlerts.max}
+					value={data.settings.inactiveAlerts}
+					aria-invalid={form?.field === 'inactiveAlerts' ? 'true' : undefined}
 					required
 				/>
-				<span>jours</span>
+				<span>alertes sans clic</span>
 			</div>
 		</section>
 
 		<section class="setting">
 			<div class="text">
-				<label for="clicksRetentionMonths">Conservation des clics</label>
+				<label for="detailRetentionMonths">Conservation des données détaillées</label>
 				<p class="help">
-					Les clics plus anciens sont supprimés chaque nuit. Doit rester plus long que le seuil
-					d’inactivité pour que celui-ci ait un sens. Par défaut {b.clicksRetentionMonths.default} mois.
+					Clics et alertes reçues par abonné, utilisés pour l’inactivité et le détail d’un abonné.
+					Les plus anciens sont supprimés chaque nuit. Les statistiques mensuelles, anonymes, sont
+					gardées sans limite. Par défaut {b.detailRetentionMonths.default} mois.
 				</p>
 			</div>
 			<div class="number">
 				<input
-					id="clicksRetentionMonths"
-					name="clicksRetentionMonths"
+					id="detailRetentionMonths"
+					name="detailRetentionMonths"
 					type="number"
-					min={b.clicksRetentionMonths.min}
-					max={b.clicksRetentionMonths.max}
-					value={data.settings.clicksRetentionMonths}
-					aria-invalid={form?.field === 'clicksRetentionMonths' ? 'true' : undefined}
+					min={b.detailRetentionMonths.min}
+					max={b.detailRetentionMonths.max}
+					value={data.settings.detailRetentionMonths}
+					aria-invalid={form?.field === 'detailRetentionMonths' ? 'true' : undefined}
 					required
 				/>
 				<span>mois</span>
@@ -156,6 +158,7 @@
 		color: var(--na-muted);
 	}
 	.number {
+		flex: 0 0 auto;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;

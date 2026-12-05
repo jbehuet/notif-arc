@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import { StatsStore } from '$lib/shared/statsStore.js';
 import { Bucket } from '$lib/utils/bucket.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { activityId, clickKey, isActivityId } from '$lib/shared/activity.js';
@@ -17,6 +18,7 @@ export const POST = async ({ request }) => {
 	if (known) {
 		const [category] = sanitizeCategories([String(body?.c ?? '')]);
 		await store.set(clickKey(Date.now(), id, category), '1');
+		await new StatsStore(store).increment({ [`clicks.${category ?? 'autre'}`]: 1 });
 	}
 	return new Response(null, { status: 204 });
 };

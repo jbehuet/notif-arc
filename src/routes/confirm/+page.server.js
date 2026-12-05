@@ -1,4 +1,5 @@
 import { verifyToken, newManageToken } from '$lib/utils/tokens.js';
+import { StatsStore } from '$lib/shared/statsStore.js';
 import { mailer } from '$lib/server/mailer.js';
 import { siteUrl } from '$lib/server/config.js';
 import { Bucket } from '$lib/utils/bucket.js';
@@ -42,6 +43,7 @@ export const load = async ({ url }) => {
 		token,
 		confirmedAt: Date.now()
 	});
+	await new StatsStore(Bucket()).increment({ confirmations: 1 });
 
 	const eventsStore = new EventsStore(Bucket());
 	const content = (await eventsStore.get()) ?? {};

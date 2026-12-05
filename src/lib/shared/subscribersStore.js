@@ -58,6 +58,7 @@ export class SubscribersStore {
 					departments: r.departments ?? [],
 					ts: r.ts,
 					confirmedAt: r.confirmedAt,
+					unsubscribedAt: r.unsubscribedAt,
 					anonymizedAt: now
 				};
 			})

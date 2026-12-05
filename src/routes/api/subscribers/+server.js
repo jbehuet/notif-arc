@@ -1,4 +1,5 @@
 import { error, json } from '@sveltejs/kit';
+import { StatsStore } from '$lib/shared/statsStore.js';
 import { APP_BASE_URL, RESEND_FROM, SECRET_KEY } from '$env/static/private';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { mailer } from '$lib/server/mailer.js';
@@ -28,8 +29,12 @@ export const PUT = async ({ request, url, locals }) => {
 			return json({ message: 'Subscriber non trouvé' });
 		}
 
-		subscriber.status = status;
-		await subscribersStore.createOrUpdate(subscriber);
+		if (subscriber.status !== 'unsubscribed') {
+			subscriber.status = status;
+			subscriber.unsubscribedAt = Date.now();
+			await subscribersStore.createOrUpdate(subscriber);
+			await new StatsStore(Bucket()).increment({ unsubscribes: 1 });
+		}
 	} else if (status === 'pending') {
 		const token = signToken(email, 'confirm', SECRET_KEY);
 		const baseUrl = siteUrl(url, APP_BASE_URL);
@@ -60,6 +65,7 @@ export const DELETE = async ({ request, locals }) => {
 	// Suppression sur demande : anonymisation (la ligne reste dans l'historique).
 	const found = await new SubscribersStore(Bucket()).anonymize(email);
 	if (!found) return json({ message: 'Abonné introuvable.' }, { status: 404 });
+	await new StatsStore(Bucket()).increment({ anonymized: 1 });
 
 	return json({ status: 200, message: 'Abonné anonymisé' });
 };
