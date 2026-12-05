@@ -6,6 +6,9 @@ import { StatsStore } from '$lib/shared/statsStore.js';
 import { activityStats } from '$lib/shared/activityStats.js';
 import { SettingsStore } from '$lib/shared/settings.js';
 import { shortDate } from '$lib/server/format.js';
+import { parseDates, parsePlace } from '$lib/shared/eventFormat.js';
+import { UNSUBSCRIBE_REASONS } from '$lib/shared/unsubscribeReasons.js';
+import { clickRate, subscriberCounts, sumGroup, topMandates } from '$lib/shared/usageStats.js';
 
 const label = (slug) => CATEGORIES.find((c) => c.slug === slug)?.short ?? slug;
 const MONTHS = [
@@ -59,6 +62,25 @@ export const load = async () => {
 		};
 	});
 
+	const months12 = last12.map((x) => x.m).filter(Boolean);
+	const counts = subscriberCounts(
+		subscribers,
+		last12.map((x) => x.key)
+	);
+
+	// Taux de clic : seulement les mois où les alertes sont comptées (par discipline depuis
+	// cette version), pour ne pas rapporter des clics à des alertes non comptées.
+	const rateMonths = months12.filter((m) => Number(m.alerts) > 0);
+	const catMonths = months12.filter((m) => m.alertsByCat);
+	const catClicks = sumGroup(catMonths, 'clicks');
+	const catAlerts = sumGroup(catMonths, 'alertsByCat');
+	const totalClicks = rateMonths.reduce((n, m) => n + sum(m.clicks), 0);
+	const totalAlerts = rateMonths.reduce((n, m) => n + Number(m.alerts), 0);
+
+	const reasons = sumGroup(months12, 'reasons');
+	const reasonsTotal = sum(reasons);
+	const unsubscribes12 = months12.reduce((n, m) => n + (Number(m.unsubscribes) || 0), 0);
+
 	const byCategory = {};
 	for (const w of stats.weeks)
 		for (const [c, n] of Object.entries(w.byCategory)) byCategory[c] = (byCategory[c] ?? 0) + n;
@@ -72,11 +94,54 @@ export const load = async () => {
 			detail: detail(m?.mandates)
 		})),
 		alertsByMonth: last12.map(({ label, m }) => ({ label, count: Number(m?.alerts) || 0 })),
+		subscribersByMonth: last12.map(({ label }, i) => ({ label, count: counts[i] })),
+		subscribersNow: counts.at(-1) ?? 0,
+		subscribersStart: counts[0] ?? 0,
+		rateByMonth: last12.map(({ label, m }) => {
+			const alerts = Number(m?.alerts) || 0;
+			const clicks = sum(m?.clicks);
+			return {
+				label,
+				count: clickRate(clicks, alerts) ?? 0,
+				detail: alerts
+					? `${clicks} ${clicks > 1 ? 'clics' : 'clic'}, ${alerts} ${alerts > 1 ? 'alertes' : 'alerte'}`
+					: 'aucune alerte'
+			};
+		}),
+		rate: clickRate(totalClicks, totalAlerts),
+		rateByCategory: CATEGORIES.map((c) => ({
+			slug: c.slug,
+			label: c.label,
+			alerts: catAlerts[c.slug] ?? 0,
+			rate: clickRate(catClicks[c.slug] ?? 0, catAlerts[c.slug] ?? 0)
+		})),
+		topMandates: topMandates(months12).map((m) => {
+			const place = parsePlace(m.title);
+			const dates = parseDates(m.date);
+			return {
+				href: m.href,
+				city: place.city,
+				dep: place.dep,
+				when: dates
+					? `${dates.days} ${dates.month} ${new Date(dates.start).getUTCFullYear()}`
+					: String(m.date).replace(/^[\s-]+/, ''),
+				category: m.category ? label(m.category) : '',
+				clicks: m.clicks
+			};
+		}),
+		reasons: UNSUBSCRIBE_REASONS.map((r) => ({
+			key: r.key,
+			label: r.label,
+			count: reasons[r.key] ?? 0
+		})),
+		reasonsTotal,
+		unsubscribes12,
 		history: [...history].reverse().map((m) => ({
 			month: monthLabel(m.month, true),
 			mandates: sum(m.mandates),
 			alerts: Number(m.alerts) || 0,
 			clicks: sum(m.clicks),
+			rate: clickRate(sum(m.clicks), Number(m.alerts) || 0),
 			signups: Number(m.signups) || 0,
 			confirmations: Number(m.confirmations) || 0,
 			unsubscribes: Number(m.unsubscribes) || 0

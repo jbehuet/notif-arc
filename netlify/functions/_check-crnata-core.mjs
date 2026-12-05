@@ -133,7 +133,7 @@ async function notifyAdmin(store, failures) {
  * Après les envois : alertes reçues par abonné (fichier du mois) et statistiques
  * mensuelles anonymes. Ne doit jamais faire échouer la tâche.
  */
-async function recordRun(store, { sentIds, newCounts }) {
+async function recordRun(store, { sentIds, newCounts, alertsByCat = {} }) {
 	try {
 		const now = Date.now();
 		if (sentIds.length) {
@@ -144,6 +144,9 @@ async function recordRun(store, { sentIds, newCounts }) {
 		}
 		const changes = { alerts: sentIds.length };
 		for (const [cat, n] of Object.entries(newCounts)) changes[`mandates.${cat}`] = n;
+		// Alertes envoyées par discipline (un email couvrant 2 disciplines compte pour chacune) :
+		// taux de clic par discipline.
+		for (const [cat, n] of Object.entries(alertsByCat)) changes[`alertsByCat.${cat}`] = n;
 		await new StatsStore(store).increment(changes, now);
 	} catch (e) {
 		console.error('Enregistrement de l’activité impossible :', e);
@@ -340,6 +343,7 @@ export async function runCheck({ dryRun = false }) {
 	}
 
 	const sentIds = [];
+	const alertsByCat = {};
 	for (const [sig, seg] of segments) {
 		// Nouveaux mandats et mandats connus de ces disciplines, dans les départements choisis.
 		const pick = (byCat) =>
@@ -391,6 +395,7 @@ export async function runCheck({ dryRun = false }) {
 			log.traces.push(`${ts} - Resend: ${status} : ${text}`);
 			if (status >= 200 && status < 300) {
 				sent += chunk.length;
+				for (const cat of cats) alertsByCat[cat] = (alertsByCat[cat] ?? 0) + chunk.length;
 				// Alertes reçues par abonné (identifiant d'activité, pas d'email) : inactivité.
 				for (const user of seg.users.slice(i, i + 100)) {
 					if (user.token) sentIds.push(activityId(user.token));
@@ -405,6 +410,7 @@ export async function runCheck({ dryRun = false }) {
 	if (!dryRun) {
 		await recordRun(STORE, {
 			sentIds,
+			alertsByCat,
 			newCounts: Object.fromEntries(
 				categories.map((c) => [c, (newEventsByCategories[c] || []).length])
 			)

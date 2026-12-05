@@ -8,6 +8,8 @@
 		{ label: 'Actifs sur 30 jours', value: data.active.d30 },
 		{ label: 'Actifs sur 90 jours', value: data.active.d90 }
 	]);
+	const evolution = $derived(data.subscribersNow - data.subscribersStart);
+	const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 </script>
 
 <svelte:head>
@@ -48,6 +50,108 @@
 			</div>
 		</div>
 	</section>
+
+	<div class="grid">
+		<section class="box">
+			<h2>Évolution des abonnés</h2>
+			<p class="sub">
+				Abonnés confirmés en fin de mois : {data.subscribersNow} aujourd’hui,
+				{evolution >= 0 ? `+${evolution}` : evolution} en 12 mois.
+			</p>
+			<BarChart
+				items={data.subscribersByMonth}
+				title="Abonnés confirmés en fin de mois"
+				unit="abonnés"
+				unitOne="abonné"
+			/>
+		</section>
+
+		<section class="box">
+			<h2>Taux de clic par alerte</h2>
+			<p class="sub">
+				{data.rate === null
+					? 'Clics pour 100 alertes envoyées, par mois.'
+					: `${data.rate} clics pour 100 alertes sur 12 mois.`}
+			</p>
+			{#if data.rate === null}
+				<p class="empty">Pas encore d’alerte comptée sur la période.</p>
+			{:else}
+				<BarChart
+					items={data.rateByMonth}
+					title="Clics pour 100 alertes, par mois"
+					unit="clics pour 100 alertes"
+					unitOne="clic pour 100 alertes"
+				/>
+			{/if}
+			<h3>Par discipline</h3>
+			<ul class="cats">
+				{#each data.rateByCategory as c (c.slug)}
+					<li>
+						<span class="cat-label">{c.label}</span>
+						<span class="cat-bar" aria-hidden="true">
+							<span style="width: {Math.min(100, c.rate ?? 0)}%"></span>
+						</span>
+						<strong>{c.rate === null ? '-' : c.rate}</strong>
+					</li>
+				{/each}
+			</ul>
+			<p class="note">
+				Clics pour 100 alertes de la discipline. Un abonné peut cliquer plusieurs fois sur une même
+				alerte.
+			</p>
+		</section>
+	</div>
+
+	<div class="grid">
+		<section class="box">
+			<h2>Mandats les plus consultés</h2>
+			<p class="sub">Clics depuis les emails, 12 derniers mois.</p>
+			{#if data.topMandates.length}
+				<ol class="top">
+					{#each data.topMandates as m, i (m.href)}
+						<li>
+							<span class="rank">{i + 1}</span>
+							<span class="what">
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
+								<a href={m.href} target="_blank" rel="noopener noreferrer"
+									>{m.city}{m.dep ? ` (${m.dep})` : ''}</a
+								>
+								<span class="meta">
+									{m.when}{#if m.category}<span class="pill">{m.category}</span>{/if}
+								</span>
+							</span>
+							<strong>{plural(m.clicks, 'clic', 'clics')}</strong>
+						</li>
+					{/each}
+				</ol>
+			{:else}
+				<p class="empty">Aucun clic sur un mandat pour l’instant.</p>
+			{/if}
+		</section>
+
+		<section class="box">
+			<h2>Motifs de désinscription</h2>
+			<p class="sub">
+				12 derniers mois : {plural(data.unsubscribes12, 'désinscription', 'désinscriptions')},
+				{data.reasonsTotal} avec un motif. Le motif est facultatif.
+			</p>
+			{#if data.reasonsTotal === 0}
+				<p class="empty">Aucun motif indiqué pour l’instant.</p>
+			{:else}
+				<ul class="cats reasons">
+					{#each data.reasons as r (r.key)}
+						<li>
+							<span class="cat-label">{r.label}</span>
+							<span class="cat-bar" aria-hidden="true">
+								<span style="width: {(r.count / data.reasonsTotal) * 100}%"></span>
+							</span>
+							<strong>{r.count}</strong>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	</div>
 
 	<div class="grid">
 		<section class="box">
@@ -159,6 +263,7 @@
 							<th scope="col">Mandats</th>
 							<th scope="col">Alertes</th>
 							<th scope="col">Clics</th>
+							<th scope="col">Taux</th>
 							<th scope="col">Inscriptions</th>
 							<th scope="col">Confirmations</th>
 							<th scope="col">Désinscriptions</th>
@@ -171,6 +276,7 @@
 								<td>{h.mandates}</td>
 								<td>{h.alerts}</td>
 								<td>{h.clicks}</td>
+								<td>{h.rate === null ? '-' : `${h.rate} %`}</td>
 								<td>{h.signups}</td>
 								<td>{h.confirmations}</td>
 								<td>{h.unsubscribes}</td>
@@ -323,6 +429,63 @@
 		gap: 0.75rem;
 		margin: 0;
 	}
+	.reasons li {
+		grid-template-columns: 14rem minmax(0, 1fr) 2.5rem;
+	}
+	.top {
+		margin: 0;
+		padding: 0;
+	}
+	.top li {
+		list-style: none;
+		display: grid;
+		grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0.625rem 0;
+		border-top: 1px solid #eef2f1;
+		font-size: 0.875rem;
+	}
+	.top li:first-child {
+		border-top: 0;
+		padding-top: 0;
+	}
+	.rank {
+		font-family: var(--na-font-title);
+		font-weight: 600;
+		color: var(--na-muted);
+	}
+	.what {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.what a {
+		font-weight: 600;
+		color: var(--na-ink);
+		text-decoration: none;
+	}
+	.what a:hover {
+		text-decoration: underline;
+	}
+	.meta {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.8125rem;
+		color: var(--na-muted);
+	}
+	.pill {
+		padding: 0.0625rem 0.5rem;
+		border-radius: 999px;
+		background: #eef2f1;
+		font-size: 0.75rem;
+		color: var(--na-ink);
+	}
+	.top strong {
+		white-space: nowrap;
+	}
 	.note {
 		margin: 0.5rem 0 0;
 		font-size: 0.75rem;
@@ -349,6 +512,9 @@
 		}
 		.grid {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		.reasons li {
+			grid-template-columns: minmax(0, 1fr) 5rem 2rem;
 		}
 		/* 30 j et 90 j côte à côte, inactifs dessous. */
 		.tiles {

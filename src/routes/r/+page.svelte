@@ -16,7 +16,8 @@
 		// Activité de l'abonné (lien d'email avec identifiant « a ») : voir src/lib/shared/activity.js.
 		const a = params.get('a');
 		if (a && /^[0-9a-f]{16}$/.test(a)) {
-			const body = JSON.stringify({ a, c: params.get('c') ?? '' });
+			// « to » : lien du mandat, pour les mandats les plus consultés.
+			const body = JSON.stringify({ a, c: params.get('c') ?? '', to });
 			try {
 				const sent = navigator.sendBeacon?.(
 					'/api/activity',
