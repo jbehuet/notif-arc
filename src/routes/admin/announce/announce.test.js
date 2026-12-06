@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { state, reset } from '$lib/testing/setup.js';
 import { actions } from './+page.server.js';
 import { recipients } from '$lib/server/announce.js';
+import { ANNOUNCE_TEMPLATE } from '$lib/shared/announceTemplate.js';
 
 const SUBS = [
 	{ email: 'a@x.fr', status: 'confirmed', token: 'ta', categories: ['tir18m'] },
@@ -73,6 +74,16 @@ describe('message aux abonnés', () => {
 		const res = await post('send', { ...message, id: ID });
 		expect(res.status).toBe(400);
 		expect(state.emails).toHaveLength(0);
+	});
+
+	it('envoi refusé tant que le modèle n’est pas complété', async () => {
+		const res = await post('send', { ...ANNOUNCE_TEMPLATE, id: ID, confirm: 'on' });
+		expect(res.status).toBe(400);
+		expect(res.data.error).toContain('à compléter');
+		expect(state.emails).toHaveLength(0);
+		// le test reste possible avec le modèle brut
+		await post('test', { ...ANNOUNCE_TEMPLATE });
+		expect(state.emails).toHaveLength(1);
 	});
 
 	it('envoi aux confirmés, avec lien de désinscription personnel, une seule fois', async () => {
