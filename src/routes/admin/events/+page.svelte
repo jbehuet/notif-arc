@@ -6,6 +6,8 @@
 
 	let { data, form } = $props();
 	let verifying = $state(false);
+	// Bloc replié par défaut, ouvert pendant et après un test.
+	let checkOpen = $state(false);
 	const report = $derived(form?.report ?? null);
 	const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
@@ -132,73 +134,78 @@
 	</div>
 
 	<aside class="side">
-		<section class="box check" aria-live="polite">
-			<h2>Tester la récupération</h2>
-			<p class="sub">
-				Lit crnata.fr comme la vérification automatique, sans rien enregistrer ni envoyer.
-			</p>
-			<form
-				method="POST"
-				action="?/verify"
-				use:enhance={() => {
-					verifying = true;
-					return async ({ update }) => {
-						await update({ reset: false, invalidateAll: false });
-						verifying = false;
-					};
-				}}
-			>
-				<button type="submit" class="na-btn-secondary" disabled={verifying}>
-					{verifying ? 'Vérification en cours…' : 'Vérifier maintenant'}
-				</button>
-			</form>
-			{#if report}
-				<div class="report" class:ko={!report.ok}>
-					<p class="report-head">
-						<span class="state" class:ko={!report.ok}
-							>{report.ok ? 'Tout fonctionne' : 'À regarder'}</span
-						>
-						<span class="when">{report.when}, {(report.ms / 1000).toFixed(1)} s</span>
-					</p>
-					<ul>
-						{#each report.results as r (r.slug)}
-							<li>
-								<div class="run-head">
-									<strong>{r.label}</strong>
-									<span class="state" class:ko={!r.ok}>{r.ok ? 'OK' : 'Erreur'}</span>
-								</div>
-								{#if r.message}
-									<p class="text ko-text">{r.message}</p>
-								{/if}
-								{#if r.ok || r.count}
-									<p class="text">
-										{r.count === 0
-											? 'Aucun mandat en ligne'
-											: plural(r.count, 'mandat lu', 'mandats lus')}
-										({plural(r.pages, 'page', 'pages')}),
-										{r.newCount === 0 ? 'aucun nouveau' : plural(r.newCount, 'nouveau', 'nouveaux')}
-									</p>
-								{/if}
-								{#if r.noDate}
-									<p class="text ko-text">
-										{plural(r.noDate, 'mandat', 'mandats')} sans titre ou sans date : la page CRNATA a
-										peut-être changé.
-									</p>
-								{/if}
-								{#if r.newEvents.length}
-									<ul class="new">
-										{#each r.newEvents as e (e.href)}
-											<li>{e.title} <span>{e.date.replace(/^[\s-]+/, '')}</span></li>
-										{/each}
-									</ul>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-					<p class="text">Les nouveaux mandats seront envoyés au prochain passage automatique.</p>
-				</div>
-			{/if}
-		</section>
+		<details class="box check" bind:open={checkOpen}>
+			<summary><h2>Tester la récupération</h2></summary>
+			<div class="check-body" aria-live="polite">
+				<p class="sub">
+					Lit crnata.fr comme la vérification automatique, sans rien enregistrer ni envoyer.
+				</p>
+				<form
+					method="POST"
+					action="?/verify"
+					use:enhance={() => {
+						verifying = true;
+						return async ({ update }) => {
+							await update({ reset: false, invalidateAll: false });
+							verifying = false;
+							checkOpen = true;
+						};
+					}}
+				>
+					<button type="submit" class="na-btn-secondary" disabled={verifying}>
+						{verifying ? 'Vérification en cours…' : 'Vérifier maintenant'}
+					</button>
+				</form>
+				{#if report}
+					<div class="report" class:ko={!report.ok}>
+						<p class="report-head">
+							<span class="state" class:ko={!report.ok}
+								>{report.ok ? 'Tout fonctionne' : 'À regarder'}</span
+							>
+							<span class="when">{report.when}, {(report.ms / 1000).toFixed(1)} s</span>
+						</p>
+						<ul>
+							{#each report.results as r (r.slug)}
+								<li>
+									<div class="run-head">
+										<strong>{r.label}</strong>
+										<span class="state" class:ko={!r.ok}>{r.ok ? 'OK' : 'Erreur'}</span>
+									</div>
+									{#if r.message}
+										<p class="text ko-text">{r.message}</p>
+									{/if}
+									{#if r.ok || r.count}
+										<p class="text">
+											{r.count === 0
+												? 'Aucun mandat en ligne'
+												: plural(r.count, 'mandat lu', 'mandats lus')}
+											({plural(r.pages, 'page', 'pages')}),
+											{r.newCount === 0
+												? 'aucun nouveau'
+												: plural(r.newCount, 'nouveau', 'nouveaux')}
+										</p>
+									{/if}
+									{#if r.noDate}
+										<p class="text ko-text">
+											{plural(r.noDate, 'mandat', 'mandats')} sans titre ou sans date : la page CRNATA
+											a peut-être changé.
+										</p>
+									{/if}
+									{#if r.newEvents.length}
+										<ul class="new">
+											{#each r.newEvents as e (e.href)}
+												<li>{e.title} <span>{e.date.replace(/^[\s-]+/, '')}</span></li>
+											{/each}
+										</ul>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+						<p class="text">Les nouveaux mandats seront envoyés au prochain passage automatique.</p>
+					</div>
+				{/if}
+			</div>
+		</details>
 
 		<section class="box runs">
 			<h2>Dernières vérifications</h2>
@@ -390,7 +397,52 @@
 		padding: 1.25rem 1.25rem 0.5rem;
 	}
 	.check {
-		padding: 1.25rem;
+		padding: 0;
+	}
+	.check summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 1rem 1.25rem;
+		list-style: none;
+		cursor: pointer;
+	}
+	.check summary::-webkit-details-marker {
+		display: none;
+	}
+	/* Chevron (remplace celui de Pico) : vers le bas fermé, vers le haut ouvert. */
+	.check summary::after {
+		content: '';
+		flex: none;
+		float: none;
+		width: 0.5rem;
+		height: 0.5rem;
+		margin: 0 0.25rem 0.25rem 0;
+		border-right: 2px solid var(--na-muted);
+		border-bottom: 2px solid var(--na-muted);
+		background: none;
+		transform: rotate(45deg);
+		transition: transform 0.15s ease;
+	}
+	.check[open] summary::after {
+		margin: 0.25rem 0.25rem 0 0;
+		transform: rotate(-135deg);
+	}
+	.check summary h2 {
+		margin: 0;
+	}
+	.check summary:hover h2 {
+		color: var(--na-teal);
+	}
+	.check summary:focus-visible {
+		outline: 2px solid var(--na-teal);
+		outline-offset: -2px;
+		border-radius: 16px;
+	}
+	.check-body {
+		padding: 0 1.25rem 1.25rem;
 	}
 	.check .sub {
 		margin-bottom: 0.875rem;
