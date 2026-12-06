@@ -1,26 +1,9 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { CATEGORIES } from '$lib/shared/categories.js';
+	import { ANNOUNCE_TEMPLATE, hasPlaceholder } from '$lib/shared/announceTemplate.js';
 
 	let { data, form } = $props();
-
-	const TEMPLATE = {
-		subject: 'NotifArc fait peau neuve',
-		body: `Bonjour,
-
-NotifArc vient de changer de look. Voici ce qui change pour vous :
-- un site plus lisible, sur ordinateur comme sur mobile ;
-- des emails plus clairs : l’objet indique les nouveaux mandats et leur ville ;
-- **nouveau** : choisissez vos départements pour ne recevoir que les mandats qui vous intéressent.
-
-Pour choisir vos départements ou changer vos disciplines, utilisez le bouton « Gérer mes préférences » en bas de cet email.
-
-**Bientôt** : un récapitulatif hebdomadaire, pour ceux qui préfèrent un seul email par semaine.
-
-Une idée, une remarque ? Répondez simplement à cet email.
-
-Jérôme, pour NotifArc`
-	};
 
 	const categories = CATEGORIES.filter((c) => !c.disabled);
 	const STATUS = { sent: 'Envoyé', partial: 'Incomplet', failed: 'Échec', sending: 'En cours' };
@@ -39,6 +22,8 @@ Jérôme, pour NotifArc`
 			: data.audience.filter((cats) => cats.some((c) => picked.includes(c))).length
 	);
 
+	const unfinished = $derived(hasPlaceholder(subject) || hasPlaceholder(body));
+
 	/** Hauteur de l'aperçu = hauteur de l'email. */
 	function fit(e) {
 		const doc = e.currentTarget.contentDocument;
@@ -46,8 +31,8 @@ Jérôme, pour NotifArc`
 	}
 
 	function useTemplate() {
-		subject = TEMPLATE.subject;
-		body = TEMPLATE.body;
+		subject = ANNOUNCE_TEMPLATE.subject;
+		body = ANNOUNCE_TEMPLATE.body;
 	}
 
 	const submit =
@@ -78,8 +63,8 @@ Jérôme, pour NotifArc`
 	<div>
 		<h1>Message aux abonnés</h1>
 		<p class="sub">
-			Pour présenter les nouveautés de NotifArc. Envoyé aux abonnés confirmés, avec le pied de page
-			habituel (préférences, désinscription).
+			Pour informer les abonnés : nouveautés, interruption du service, début de saison, etc. Envoyé
+			aux abonnés confirmés, avec le pied de page habituel (préférences, désinscription).
 		</p>
 	</div>
 
@@ -152,11 +137,13 @@ Jérôme, pour NotifArc`
 					type="submit"
 					formaction="?/send"
 					class="na-btn"
-					disabled={busy !== '' || !confirmed || !tested || count === 0}
+					disabled={busy !== '' || !confirmed || !tested || count === 0 || unfinished}
 				>
 					{busy === 'send' ? 'Envoi en cours…' : `Envoyer à ${count} abonné${count > 1 ? 's' : ''}`}
 				</button>
-				{#if !tested}
+				{#if unfinished}
+					<p class="help warn">Remplacez les passages « [à compléter] » du modèle.</p>
+				{:else if !tested}
 					<p class="help">Envoyez-vous d’abord un test pour débloquer l’envoi.</p>
 				{/if}
 				{#if count > 100}
