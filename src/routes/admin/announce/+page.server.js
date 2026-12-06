@@ -7,6 +7,7 @@ import { siteUrl } from '$lib/server/config.js';
 import { SubscribersStore } from '$lib/shared/subscribersStore.js';
 import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
 import { announcementEmail } from '$lib/shared/emailTemplates.js';
+import { hasPlaceholder } from '$lib/shared/announceTemplate.js';
 import { shortDateTime } from '$lib/server/format.js';
 import {
 	CAMPAIGN_ID_RE,
@@ -108,6 +109,11 @@ export const actions = {
 			return fail(400, { error: 'Formulaire expiré, rechargez la page.', values });
 		if (data.get('confirm') !== 'on')
 			return fail(400, { error: 'Cochez la case de confirmation avant l’envoi.', values });
+		if (hasPlaceholder(values.subject) || hasPlaceholder(values.body))
+			return fail(400, {
+				error: 'Remplacez les passages « [à compléter] » du modèle avant l’envoi.',
+				values
+			});
 
 		const store = Bucket();
 		const subscribers = await new SubscribersStore(store).list();
