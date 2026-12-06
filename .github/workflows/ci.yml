@@ -28,7 +28,7 @@ jobs:
       # un fichier de test ou d'aide placé là fait échouer le déploiement.
       - name: Dossier des fonctions Netlify
         run: |
-          if ls netlify/functions | grep -Ev '^(_check-crnata-core|check-crnata|check-crnata-manual|clean-logs)\.mjs$'; then
+          if ls netlify/functions | grep -Ev '^(_check-crnata-core|check-crnata|clean-logs)\.mjs$'; then
             echo "::error::Fichier inattendu dans netlify/functions (les tests vont dans netlify/tests)."
             exit 1
           fi
