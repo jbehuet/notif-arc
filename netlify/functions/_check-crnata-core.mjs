@@ -1,6 +1,5 @@
 // Netlify Scheduled Function — NotifArc / CRNATA 18m
 import fetch from 'node-fetch';
-import * as cheerio from 'cheerio';
 import { getStore } from '@netlify/blobs';
 import { CATEGORIES, CRNATA_URLS } from '../../src/lib/shared/categories.js';
 import { alertEmail, monitorEmail } from '../../src/lib/shared/emailTemplates.js';
@@ -12,6 +11,7 @@ import { filterByDepartments, sanitizeDepartments } from '../../src/lib/shared/d
 import { SubscribersStore } from '../../src/lib/shared/subscribersStore.js';
 import { EventsStore } from '../../src/lib/shared/eventsStore.js';
 import { LogsStore } from '../../src/lib/shared/logsStore.js';
+import { scrapePaginated } from '../../src/lib/shared/crnataScraper.js';
 
 import { resolveRuntimeConfig } from '../../src/lib/shared/runtimeConfig.js';
 import { createMailer } from '../../src/lib/shared/mailer.js';
@@ -36,58 +36,9 @@ function nowFR() {
 	return new Date().toLocaleString('fr-FR', { timeZone: process.env.LOCAL_TZ || 'Europe/Paris' });
 }
 
-const FETCH_TIMEOUT = 20_000; // par page
 const PENDING_KEY = 'pending_alerts.json'; // mandats mis de côté pendant une pause
-const MAX_PAGES = 20;
 
-async function scrapePaginated(startUrl) {
-	let url = startUrl;
-	const events = [];
-	const seen = new Set();
-
-	while (url) {
-		if (seen.has(url) || seen.size >= MAX_PAGES) break; // pagination en boucle
-		seen.add(url);
-		let res;
-		try {
-			res = await fetch('https://www.crnata.fr' + url, {
-				headers: { 'User-Agent': 'NotifArc Netlify Cron' },
-				signal: AbortSignal.timeout(FETCH_TIMEOUT)
-			});
-		} catch (e) {
-			throw new Error(
-				e?.name === 'TimeoutError' || e?.name === 'AbortError'
-					? `crnata.fr ne répond pas (délai de ${FETCH_TIMEOUT / 1000} s dépassé)`
-					: `crnata.fr injoignable (${e?.message ?? e})`
-			);
-		}
-		if (!res.ok) {
-			throw new Error(`crnata.fr a répondu ${res.status}`);
-		}
-
-		const html = await res.text();
-		const $ = cheerio.load(html);
-
-		$('.em-taxonomy-events> ul')
-			.find('li')
-			.each((_, li) => {
-				const a = $(li).find('a[href]').first();
-				if (!a.length) return;
-				const href = String(a.attr('href') || '').trim();
-				const title = a.text().trim();
-				const node = a.get(0);
-				const dateTxt =
-					node && node.nextSibling && node.nextSibling.data
-						? node.nextSibling.data.trim()
-						: 'Date inconnue';
-				events.push({ href, title, date: dateTxt });
-			});
-
-		//trouver le lien "suivant"
-		url = $('a.next.page-numbers').attr('href') || null;
-	}
-	return events;
-}
+const scrapeEvents = async (url) => (await scrapePaginated(url, { fetchImpl: fetch })).events;
 
 const categoryLabel = (slug) =>
 	slug === '_run' ? 'Tâche complète' : (CATEGORIES.find((c) => c.slug === slug)?.label ?? slug);
@@ -210,7 +161,7 @@ export async function runCheck({ dryRun = false }) {
 	// (sinon ils seraient tous redétectés comme nouveaux au retour) et on alerte l'admin.
 	const settled = await Promise.allSettled(
 		categories.map(async (category) => {
-			const lastEvents = await scrapePaginated(CRNATA_URLS[category]);
+			const lastEvents = await scrapeEvents(CRNATA_URLS[category]);
 			const prevEvents = events[category] || [];
 			const suspicious = suspiciousResult(prevEvents, lastEvents);
 			if (suspicious) throw new Error(suspicious);
