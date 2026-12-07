@@ -56,6 +56,11 @@ export function activityStats({
 		const last = mine.reduce((m, c) => (!m || c.time > m.time ? c : m), null);
 		const received = ((id && sends.get(id)) || []).slice().sort((a, b) => a - b);
 		const sinceClick = received.filter((t) => t > (last?.time ?? 0));
+		// Alertes suivies d'au moins un clic avant l'alerte suivante.
+		const alertsClicked = received.filter((t, i) => {
+			const next = received[i + 1] ?? Infinity;
+			return mine.some((c) => c.time > t && c.time < next);
+		}).length;
 		bySubscriber.set(s.email, {
 			lastClick: last?.time ?? null,
 			lastClickCategory: last?.category ?? null,
@@ -63,6 +68,12 @@ export function activityStats({
 			received: received.length,
 			lastAlert: received.at(-1) ?? null,
 			alertsSinceClick: sinceClick.length,
+			alertsClicked,
+			// Alertes reçues et clics, pour l'historique de l'abonné.
+			history: [
+				...received.map((time) => ({ time, type: 'alert' })),
+				...mine.map((c) => ({ time: c.time, type: 'click', category: c.category }))
+			],
 			inactive: isInactive(s, sinceClick.length, inactiveAlerts)
 		});
 	}
