@@ -12,5 +12,8 @@
 [functions."check-crnata"]
   schedule = "0 */6 * * *"
 
+[functions."check-ffta"]
+  schedule = "17 5 * * *" # calendrier FFTA, chaque matin (mode fantôme)
+
 [functions."clean-logs"]
   schedule = "0 1 * * *"

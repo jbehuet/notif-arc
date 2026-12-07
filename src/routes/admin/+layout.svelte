@@ -17,6 +17,7 @@
 	const links = [
 		{ href: '/admin/subscribers', label: 'Abonnés' },
 		{ href: '/admin/events', label: 'Mandats' },
+		{ href: '/admin/calendar', label: 'Calendrier' },
 		{ href: '/admin/activity', label: 'Activité' },
 		{ href: '/admin/announce', label: 'Messages' },
 		{ href: '/admin/settings', label: 'Paramètres' }
@@ -98,7 +99,22 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem 1.75rem;
+		gap: 0.75rem 1.5rem;
+	}
+	@media (min-width: 721px) {
+		/* Une seule ligne : logo, onglets, déconnexion. */
+		.inner {
+			flex-wrap: nowrap;
+		}
+		/* Écran moyen : les onglets défilent plutôt que de pousser la déconnexion. */
+		nav {
+			min-width: 0;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		nav a {
+			flex: 0 0 auto;
+		}
 	}
 	.brand {
 		display: flex;
@@ -131,7 +147,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 2.75rem;
-		padding: 0 0.875rem;
+		padding: 0 0.75rem;
 		border-radius: 6px;
 		color: #c7d0de;
 		font-size: 0.9375rem;
