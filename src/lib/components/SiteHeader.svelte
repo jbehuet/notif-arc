@@ -8,7 +8,7 @@
 <header class="site-header">
 	<div class="inner">
 		<a href={resolve('/')} class="brand">
-			<img src="/notif-arc-logo-512.png" alt="" width="56" height="56" />
+			<img src="/notif-arc-logo.svg" alt="" width="56" height="56" />
 			<span class="name">NotifArc</span>
 			<small>Ne manquez plus aucune compétition.</small>
 		</a>

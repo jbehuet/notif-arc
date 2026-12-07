@@ -39,7 +39,7 @@
 		<header class="admin-header">
 			<div class="inner">
 				<a class="brand" href={resolve('/admin/subscribers')}>
-					<img src="/notif-arc-logo-512.png" alt="" width="32" height="32" />
+					<img src="/notif-arc-logo.svg" alt="" width="32" height="32" />
 					<span>NotifArc</span>
 					<span class="badge">Admin</span>
 				</a>

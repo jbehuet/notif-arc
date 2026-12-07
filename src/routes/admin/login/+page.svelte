@@ -11,7 +11,7 @@
 
 <div class="login">
 	<div class="brand">
-		<img src="/notif-arc-logo-512.png" alt="" width="40" height="40" />
+		<img src="/notif-arc-logo.svg" alt="" width="40" height="40" />
 		<span>NotifArc</span>
 		<span class="badge">Admin</span>
 	</div>
