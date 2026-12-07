@@ -10,9 +10,9 @@
 	const STATUS = {
 		confirmed: { label: 'Confirmé', dot: '#2f8f5b', action: 'Désinscrire' },
 		pending: { label: 'En attente', dot: '#c98a1b', action: 'Relancer' },
-		unsubscribed: { label: 'Désinscrit', dot: '#9aa8ad', action: 'Anonymiser', danger: true },
+		unsubscribed: { label: 'Désinscrit', dot: '#9aa5b4', action: 'Anonymiser', danger: true },
 		// Supprimé sur demande : plus de donnée personnelle, plus d'action.
-		anonymized: { label: 'Anonymisé', dot: '#9aa8ad' }
+		anonymized: { label: 'Anonymisé', dot: '#9aa5b4' }
 	};
 	const statusOf = (s) => (s.anonymized ? STATUS.anonymized : STATUS[s.status]);
 	const cat = (slug) => CATEGORIES.find((c) => c.slug === slug);
@@ -328,7 +328,7 @@
 	.stat {
 		padding: 0.875rem 1rem;
 		border: 1px solid var(--na-border);
-		border-radius: 14px;
+		border-radius: 8px;
 		background: #fff;
 	}
 	.stat-label {
@@ -352,7 +352,7 @@
 	.box {
 		margin: 0;
 		border: 1px solid var(--na-border);
-		border-radius: 16px;
+		border-radius: 8px;
 		background: #fff;
 		overflow: hidden;
 	}
@@ -371,7 +371,7 @@
 		margin: 0;
 		padding: 0 0.875rem 0 2.5rem;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		background-position: center left 0.875rem;
 		font-size: 0.9375rem;
 	}
@@ -386,7 +386,7 @@
 		margin: 0;
 		padding: 0 0.75rem;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		background: #fff;
 		color: var(--na-ink);
 		font-size: 0.875rem;
@@ -417,7 +417,7 @@
 		margin: 0;
 		padding: 0 2.25rem 0 0.75rem;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		color: var(--na-ink);
 		font-size: 0.875rem;
 		font-weight: 600;
@@ -437,7 +437,7 @@
 	}
 	th {
 		padding: 0.625rem 0.875rem;
-		background: #fafbfb;
+		background: #fafbfd;
 		color: var(--na-muted);
 		font-size: 0.8125rem;
 		font-weight: 600;
@@ -447,20 +447,20 @@
 	td {
 		padding: 0.75rem 0.875rem;
 		border: 0;
-		border-top: 1px solid #eef2f1;
+		border-top: 1px solid #eef1f6;
 		vertical-align: middle;
 	}
 	tbody tr {
 		cursor: pointer;
 	}
 	tbody tr:hover td {
-		background: #fafcfb;
+		background: #fafbfd;
 	}
 	tr.sel td {
-		background: #f2f8f7;
+		background: #f1f5fb;
 	}
 	tr.sel td:first-child {
-		box-shadow: inset 3px 0 var(--na-teal);
+		box-shadow: inset 3px 0 var(--na-primary);
 	}
 	th:first-child,
 	td:first-child {
@@ -488,7 +488,7 @@
 		text-align: left;
 	}
 	.email:focus-visible {
-		outline: 3px solid color-mix(in srgb, var(--na-teal) 45%, transparent);
+		outline: 3px solid color-mix(in srgb, var(--na-primary) 45%, transparent);
 		outline-offset: 2px;
 	}
 	.small {
@@ -531,7 +531,7 @@
 	}
 	.status-unsubscribed {
 		color: var(--na-muted);
-		background: #eef2f1;
+		background: #eef1f6;
 	}
 	.status.anon {
 		font-style: italic;
@@ -560,10 +560,10 @@
 		min-height: 2.375rem;
 		margin: 0;
 		padding: 0 0.75rem;
-		border: 1px solid var(--na-teal);
-		border-radius: 10px;
+		border: 1px solid var(--na-primary);
+		border-radius: 6px;
 		background: #fff;
-		color: var(--na-teal);
+		color: var(--na-primary);
 		font-size: 0.875rem;
 		font-weight: 600;
 	}
@@ -597,7 +597,7 @@
 		margin: 0;
 		padding: 0.375rem 0.75rem;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 8px;
+		border-radius: 6px;
 		background: #fff;
 		color: var(--na-ink);
 		font-size: 0.8125rem;
@@ -669,7 +669,7 @@
 		.cards li {
 			list-style: none;
 			margin: 0;
-			border-top: 1px solid #eef2f1;
+			border-top: 1px solid #eef1f6;
 		}
 		.card {
 			display: grid;

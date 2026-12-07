@@ -193,7 +193,7 @@
 		min-height: 2.75rem;
 		margin: 0;
 		padding: 0 1rem;
-		border-radius: 10px;
+		border-radius: 6px;
 		border: 1px solid var(--na-border-strong);
 		background: #fff;
 		color: var(--na-ink);
@@ -232,7 +232,7 @@
 		gap: 1.25rem;
 		padding: 1rem 1.25rem;
 		border: 1px solid var(--na-border);
-		border-radius: 14px;
+		border-radius: 8px;
 	}
 	.date {
 		flex: 0 0 76px;
@@ -240,8 +240,8 @@
 		white-space: nowrap;
 		text-align: center;
 		padding: 0.625rem 0;
-		border-radius: 10px;
-		background: #eef4f3;
+		border-radius: 6px;
+		background: #eef3f9;
 		display: flex;
 		flex-direction: column;
 	}
@@ -257,7 +257,7 @@
 		font-size: 0.75rem;
 		font-weight: 600;
 		text-transform: uppercase;
-		color: var(--na-teal);
+		color: var(--na-primary);
 	}
 	.place {
 		flex: 1 1 280px;
@@ -290,8 +290,8 @@
 		gap: 0.375rem;
 		min-height: 2.75rem;
 		padding: 0 1rem;
-		border: 1px solid var(--na-teal);
-		border-radius: 10px;
+		border: 1px solid var(--na-primary);
+		border-radius: 6px;
 		font-size: 0.875rem;
 		font-weight: 600;
 		text-decoration: none;
@@ -307,7 +307,7 @@
 		padding: 2rem;
 		text-align: center;
 		border: 1px dashed var(--na-border-strong);
-		border-radius: 14px;
+		border-radius: 8px;
 		color: var(--na-muted);
 	}
 	.mobile {
@@ -332,7 +332,7 @@
 		.drawer {
 			margin: 0;
 			border: 1px solid var(--na-border);
-			border-radius: 14px;
+			border-radius: 8px;
 			overflow: hidden;
 			background: #fff;
 		}
@@ -381,7 +381,7 @@
 			color: var(--c);
 		}
 		.badge.zero {
-			background: #eef2f1;
+			background: #eef1f6;
 			color: var(--na-muted);
 		}
 		.chevron {
@@ -395,7 +395,7 @@
 		.drawer-body {
 			border-top: 1px solid var(--na-border);
 			padding: 0.5rem 0.75rem 0.75rem;
-			background: #fafbfb;
+			background: #fafbfd;
 		}
 		.drawer-body ul {
 			margin: 0;
@@ -408,7 +408,7 @@
 			align-items: center;
 			gap: 0.75rem;
 			padding: 0.75rem 0.25rem;
-			border-bottom: 1px solid #eef2f1;
+			border-bottom: 1px solid #eef1f6;
 		}
 		.row .date {
 			flex-basis: 56px;

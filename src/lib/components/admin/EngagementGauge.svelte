@@ -31,7 +31,7 @@
 		flex: 1;
 		height: 6px;
 		border-radius: 2px;
-		background: #e6ecea;
+		background: #e5eaf2;
 	}
 	.lg i {
 		height: 8px;

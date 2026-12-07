@@ -17,10 +17,12 @@
 <style>
 	.site-footer {
 		margin-top: auto;
-		border-top: 1px solid var(--na-border);
-		background: #fff;
+		background: var(--na-night);
 		font-size: 0.875rem;
-		color: var(--na-muted);
+		color: #b9c4d6;
+	}
+	.site-footer a {
+		color: #fff;
 	}
 	.inner {
 		max-width: 1120px;

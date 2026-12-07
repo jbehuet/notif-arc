@@ -47,6 +47,16 @@
 		line-height: 1.25;
 		color: var(--na-ink);
 	}
+	/* Petit trait jaune (le centre de la cible) sous le titre. */
+	h1::after {
+		content: '';
+		display: block;
+		width: 3.5rem;
+		height: 4px;
+		margin: 0.6rem auto 0;
+		border-radius: 2px;
+		background: var(--na-target-gold);
+	}
 	ul {
 		margin: 0;
 		padding: 0;
@@ -65,7 +75,7 @@
 	}
 	li svg {
 		fill: none;
-		stroke: var(--na-teal);
+		stroke: var(--na-primary);
 		stroke-width: 2.4;
 	}
 	.intro {

@@ -23,7 +23,7 @@
 		gap: 0.625rem;
 		padding: 0.625rem 0.875rem;
 		border: 1px solid var(--na-border);
-		border-radius: 12px;
+		border-radius: 6px;
 		background: #fff;
 		font-size: 0.875rem;
 	}
@@ -38,6 +38,6 @@
 		background: #c9472a;
 	}
 	.dot.none {
-		background: #9aa8ad;
+		background: #9aa5b4;
 	}
 </style>

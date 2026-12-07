@@ -110,7 +110,7 @@
 		gap: 1.25rem;
 		padding: 2rem;
 		border: 1px solid var(--na-border);
-		border-radius: 18px;
+		border-radius: 8px;
 		background: #fff;
 		box-shadow: 0 12px 32px rgba(18, 35, 43, 0.06);
 	}
@@ -147,14 +147,14 @@
 		margin: 0;
 		padding: 0 0.875rem;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		font-size: 1rem;
 	}
 	.password {
 		display: flex;
 		align-items: center;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		background: #fff;
 	}
 	.field .password input {
@@ -169,7 +169,7 @@
 		box-shadow: none;
 	}
 	.password:focus-within {
-		outline: 3px solid color-mix(in srgb, var(--na-teal) 35%, transparent);
+		outline: 3px solid color-mix(in srgb, var(--na-primary) 35%, transparent);
 	}
 	.password button {
 		width: auto;
@@ -178,7 +178,7 @@
 		padding: 0 0.875rem;
 		border: 0;
 		background: transparent;
-		color: var(--na-teal);
+		color: var(--na-primary);
 		font-size: 0.875rem;
 		font-weight: 600;
 	}
@@ -194,7 +194,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
-		color: var(--na-teal);
+		color: var(--na-primary);
 		font-size: 0.9375rem;
 		font-weight: 600;
 		text-decoration: none;

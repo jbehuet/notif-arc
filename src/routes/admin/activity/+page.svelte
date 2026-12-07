@@ -380,10 +380,10 @@
 		transform: rotate(-135deg);
 	}
 	.group-head:hover h2 {
-		color: var(--na-teal);
+		color: var(--na-primary);
 	}
 	.group-head:focus-visible {
-		outline: 2px solid var(--na-teal);
+		outline: 2px solid var(--na-primary);
 		outline-offset: 4px;
 		border-radius: 4px;
 	}
@@ -415,7 +415,7 @@
 		margin: 0;
 		padding: 1.25rem;
 		border: 1px solid var(--na-border);
-		border-radius: 16px;
+		border-radius: 8px;
 		background: #fff;
 	}
 	.tiles {
@@ -426,7 +426,7 @@
 	.tile {
 		padding: 1rem 1.125rem;
 		border: 1px solid var(--na-border);
-		border-radius: 14px;
+		border-radius: 8px;
 	}
 	.tile-label {
 		font-size: 0.875rem;
@@ -441,14 +441,14 @@
 	.meter {
 		height: 6px;
 		border-radius: 3px;
-		background: #eef2f1;
+		background: #eef1f6;
 		overflow: hidden;
 	}
 	.meter span {
 		display: block;
 		height: 100%;
 		border-radius: 3px;
-		background: var(--na-teal);
+		background: var(--na-primary);
 	}
 	.tile-sub {
 		margin-top: 0.5rem;
@@ -463,7 +463,7 @@
 	.empty {
 		margin: 0;
 		padding: 2.5rem 1rem;
-		border-radius: 12px;
+		border-radius: 6px;
 		background: var(--na-bg);
 		text-align: center;
 		font-size: 0.875rem;
@@ -483,7 +483,7 @@
 	.history td {
 		padding: 0.5rem 0.75rem;
 		border: 0;
-		border-top: 1px solid #eef2f1;
+		border-top: 1px solid #eef1f6;
 		text-align: right;
 		background: none;
 	}
@@ -491,7 +491,7 @@
 		border-top: 0;
 		color: var(--na-muted);
 		font-weight: 600;
-		background: #fafbfb;
+		background: #fafbfd;
 	}
 	.history th:first-child {
 		text-align: left;
@@ -535,7 +535,7 @@
 		gap: 0.75rem;
 		margin: 0;
 		padding: 0.625rem 0;
-		border-top: 1px solid #eef2f1;
+		border-top: 1px solid #eef1f6;
 		font-size: 0.875rem;
 	}
 	@media (min-width: 900px) {
@@ -583,7 +583,7 @@
 	.pill {
 		padding: 0.0625rem 0.5rem;
 		border-radius: 999px;
-		background: #eef2f1;
+		background: #eef1f6;
 		font-size: 0.75rem;
 		color: var(--na-ink);
 	}
@@ -598,14 +598,14 @@
 	.cat-bar {
 		height: 8px;
 		border-radius: 4px;
-		background: #eef2f1;
+		background: #eef1f6;
 		overflow: hidden;
 	}
 	.cat-bar span {
 		display: block;
 		height: 100%;
 		border-radius: 4px;
-		background: var(--na-teal);
+		background: var(--na-primary);
 	}
 	.cats strong {
 		text-align: right;
