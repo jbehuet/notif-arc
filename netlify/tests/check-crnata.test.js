@@ -213,4 +213,43 @@ describe('tâche planifiée check-crnata', () => {
 		const stats = JSON.parse(state.store.data.get(statsKey()));
 		expect(stats).toMatchObject({ alerts: 1, alertsByCat: { tir18m: 1 }, mandates: { tir18m: 1 } });
 	});
+
+	it('mandat déjà alerté depuis ffta.fr : pas de seconde alerte quand CRNATA le publie', async () => {
+		// NEW_EVENT : « Nouveau (33) », 12/12/2026, Tir à 18m.
+		const alert = {
+			id: '777',
+			category: 'tir18m',
+			start: '2026-12-12',
+			place: 'NOUVEAU',
+			sentAt: 1
+		};
+		state.store.data.set(
+			'ffta/alerts.json',
+			JSON.stringify({ alerts: { 777: { ...alert, dep: '33' } } })
+		);
+		await runCheck({ dryRun: false });
+		expect(state.batches).toHaveLength(0);
+		expect(JSON.parse(state.store.data.get('ffta/alerts.json')).alerts['777'].crnataHref).toBe(
+			NEW_EVENT
+		);
+		expect(JSON.parse(state.store.data.get('ffta/links.json')).links).toEqual({
+			[NEW_EVENT]: '777'
+		});
+		expect(logs().some((t) => t.includes('déjà alerté depuis ffta.fr'))).toBe(true);
+		// Le mandat est enregistré comme connu : rien au passage suivant non plus.
+		allowRerun();
+		await runCheck({ dryRun: false });
+		expect(state.batches).toHaveLength(0);
+	});
+
+	it('alerte ffta.fr d’un autre département : le mandat CRNATA est envoyé', async () => {
+		state.store.data.set(
+			'ffta/alerts.json',
+			JSON.stringify({
+				alerts: { 777: { id: '777', category: 'tir18m', start: '2026-12-12', dep: '24' } }
+			})
+		);
+		await runCheck({ dryRun: false });
+		expect(state.batches.flat().map((m) => m.to)).toEqual(['ok@b.fr']);
+	});
 });
