@@ -14,8 +14,8 @@
 		s.received === 0
 			? 'Aucune alerte reçue'
 			: s.clicks
-				? `${s.alertsSinceClick} ${plural(s.alertsSinceClick, 'alerte reçue', 'alertes reçues')} depuis le dernier clic`
-				: `${s.received} ${plural(s.received, 'alerte reçue', 'alertes reçues')}, aucun clic`
+				? `${s.alertsSinceClick} ${plural(s.alertsSinceClick, 'alerte ignorée', 'alertes ignorées')} depuis le dernier clic`
+				: `${s.received} ${plural(s.received, 'alerte ignorée', 'alertes ignorées')}, aucun clic`
 	);
 	const cat = (slug) => CATEGORIES.find((c) => c.slug === slug);
 
