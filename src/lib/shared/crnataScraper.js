@@ -62,7 +62,8 @@ export async function scrapePaginated(
 			throw new Error(
 				e?.name === 'TimeoutError' || e?.name === 'AbortError'
 					? tooSlow
-					: `crnata.fr injoignable (${e?.message ?? e})`
+					: `crnata.fr injoignable (${e?.message ?? e})`,
+				{ cause: e }
 			);
 		}
 		if (!res.ok) {
