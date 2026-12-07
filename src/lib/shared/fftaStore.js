@@ -1,33 +1,43 @@
-// Dernière lecture du calendrier ffta.fr, gardée dans « ffta/calendar.json ».
+// Calendrier ffta.fr importé, gardé dans « ffta/calendar.json ».
 import { FFTA_KEY } from './fftaCalendar.js';
+
+/** Au-delà, l'administration signale que le calendrier n'est plus à jour. */
+export const FFTA_STALE_DAYS = 7;
+const DAY = 24 * 60 * 60 * 1000;
 
 const byStart = (a, b) =>
 	(a.dates?.start ?? '9').localeCompare(b.dates?.start ?? '9') || a.id - b.id;
 
 /**
- * Enregistre une lecture. Lecture complète : elle remplace le calendrier. Lecture
- * interrompue (refus de ffta.fr…) : les compétitions lues sont mises à jour, les autres
- * gardent leur lecture précédente.
+ * Ajoute les compétitions importées : une compétition déjà connue est remplacée (dates,
+ * annulation, mandat), les autres sont gardées (les pages peuvent être importées à part).
  * @param {any} store
- * @param {{ items: Array<any>, error: string | null, pages: number, complete: boolean }} result
+ * @param {Array<any>} items compétitions lues dans les pages importées
  */
-export async function saveFftaCalendar(store, result, now = Date.now()) {
+export async function importFftaItems(store, items, now = Date.now()) {
 	const previous = await readFftaCalendar(store);
-	const fresh = new Set(result.items.map((i) => i.id));
-	const kept = result.complete ? [] : (previous?.items ?? []).filter((i) => !fresh.has(i.id));
+	const fresh = new Map(items.map((i) => [i.id, i]));
+	const kept = (previous?.items ?? []).filter((i) => !fresh.has(i.id));
 	const data = {
-		fetchedAt: now,
-		ok: result.complete && !result.error,
-		error: result.error,
-		pages: result.pages,
-		lastCompleteAt: result.complete ? now : (previous?.lastCompleteAt ?? null),
-		items: [...kept, ...result.items].sort(byStart)
+		importedAt: now,
+		items: [...kept, ...fresh.values()].sort(byStart)
 	};
 	await store.set(FFTA_KEY, JSON.stringify(data));
-	return data;
+	return { added: items.filter((i) => !previous?.items?.some((p) => p.id === i.id)).length, data };
 }
 
 /** @returns {Promise<any | null>} */
 export async function readFftaCalendar(store) {
 	return (await store.get(FFTA_KEY, { type: 'json' })) ?? null;
+}
+
+/** Date de la dernière mise à jour (import, ou lecture de l'ancienne version). */
+export const fftaUpdatedAt = (calendar) => calendar?.importedAt ?? calendar?.fetchedAt ?? null;
+
+/** Jours depuis la dernière mise à jour si elle est trop ancienne (ou jamais : Infinity), sinon null. */
+export function fftaStaleDays(calendar, now = Date.now()) {
+	const at = fftaUpdatedAt(calendar);
+	if (!at) return Infinity;
+	const days = Math.floor((now - at) / DAY);
+	return days >= FFTA_STALE_DAYS ? days : null;
 }

@@ -1,5 +1,6 @@
 // Calendrier prévisionnel FFTA (ffta.fr/competitions) : compétitions à venir de la ligue,
-// rapprochées des mandats CRNATA. Mode fantôme : visible seulement dans l'administration.
+// rapprochées des mandats CRNATA. ffta.fr refuse les lectures automatiques (vérification
+// Cloudflare) : l'administrateur enregistre la page depuis son navigateur et l'importe.
 import * as cheerio from 'cheerio';
 import { parseDates, parsePlace } from './eventFormat.js';
 
@@ -203,70 +204,4 @@ export function mandateStatus(item, crnataHref) {
 	if (crnataHref) return 'crnata';
 	if (item.mandateUrl) return 'ffta';
 	return 'waiting';
-}
-
-/** Période lue : les mandats sont publiés quelques semaines avant la compétition. */
-export const FFTA_DAYS = 90;
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/**
- * Lit le calendrier ffta.fr de la ligue en une seule recherche (12 départements), page
- * après page, avec une pause entre deux pages. ffta.fr se protège des visites répétées :
- * au premier refus, on s'arrête (pas de nouvel essai), et on garde ce qui a été lu.
- * La liste n'indique pas le département : il est déduit plus tard du mandat CRNATA.
- * @returns {Promise<{ items: Array<any>, error: string | null, pages: number, complete: boolean }>}
- */
-export async function fetchFftaCalendar({
-	fetchImpl = fetch,
-	now = Date.now(),
-	days = FFTA_DAYS,
-	deadline = null,
-	timeoutMs = 15_000,
-	maxPages = 8,
-	pauseMs = 2000,
-	sleep = wait,
-	userAgent = 'NotifArc (+https://www.notif-arc.fr)'
-} = {}) {
-	const start = toIso(now);
-	const end = toIso(now + days * 86_400_000);
-	const byId = new Map();
-	let pages = 0;
-	let error = null;
-	let complete = false;
-	try {
-		for (let page = 0; page < maxPages; page++) {
-			if (page > 0) await sleep(pauseMs);
-			const left = deadline ? Math.min(timeoutMs, deadline - Date.now()) : timeoutMs;
-			if (left <= 0) throw new Error('temps écoulé');
-			let res;
-			try {
-				res = await fetchImpl(fftaUrl({ start, end, page }), {
-					headers: { 'User-Agent': userAgent, Accept: 'text/html' },
-					signal: AbortSignal.timeout(left)
-				});
-			} catch (e) {
-				throw new Error(
-					e?.name === 'TimeoutError' || e?.name === 'AbortError'
-						? 'ffta.fr ne répond pas'
-						: `ffta.fr injoignable (${e?.message ?? e})`,
-					{ cause: e }
-				);
-			}
-			if (!res.ok) throw new Error(`ffta.fr a répondu ${res.status}`);
-			const parsed = parseFftaPage(await res.text());
-			pages++;
-			for (const item of parsed.items) byId.set(item.id, item);
-			if (!parsed.hasNext) {
-				complete = true;
-				break;
-			}
-		}
-		if (!complete) error = `plus de ${maxPages} pages`;
-	} catch (e) {
-		error = String(e?.message ?? e).slice(0, 200);
-	}
-	const items = [...byId.values()].sort(
-		(a, b) => (a.dates?.start ?? '9').localeCompare(b.dates?.start ?? '9') || a.id - b.id
-	);
-	return { items, error, pages, complete };
 }
