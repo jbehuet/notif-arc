@@ -287,7 +287,7 @@
 		margin: 0;
 		padding: 0 2.5rem 0 2rem;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		background-color: #fff;
 		color: var(--na-ink);
 		font-size: 0.9375rem;
@@ -301,7 +301,7 @@
 	.box {
 		margin: 0;
 		border: 1px solid var(--na-border);
-		border-radius: 16px;
+		border-radius: 8px;
 		background: #fff;
 		overflow: hidden;
 	}
@@ -320,7 +320,7 @@
 	}
 	th {
 		padding: 0.75rem;
-		background: #fafbfb;
+		background: #fafbfd;
 		color: var(--na-muted);
 		font-weight: 600;
 		text-align: left;
@@ -329,7 +329,7 @@
 	td {
 		padding: 0.75rem;
 		border: 0;
-		border-top: 1px solid #eef2f1;
+		border-top: 1px solid #eef1f6;
 		vertical-align: middle;
 	}
 	th:first-child,
@@ -357,7 +357,7 @@
 		text-decoration: underline;
 	}
 	td a {
-		color: var(--na-teal);
+		color: var(--na-primary);
 	}
 	.action {
 		width: auto;
@@ -365,7 +365,7 @@
 		margin: 0;
 		padding: 0 0.875rem;
 		border: 1px solid #e3b3a6;
-		border-radius: 10px;
+		border-radius: 6px;
 		background: #fff;
 		color: #a8361b;
 		font-size: 0.875rem;
@@ -434,12 +434,12 @@
 		margin: 0;
 	}
 	.check summary:hover h2 {
-		color: var(--na-teal);
+		color: var(--na-primary);
 	}
 	.check summary:focus-visible {
-		outline: 2px solid var(--na-teal);
+		outline: 2px solid var(--na-primary);
 		outline-offset: -2px;
-		border-radius: 16px;
+		border-radius: 8px;
 	}
 	.check-body {
 		padding: 0 1.25rem 1.25rem;
@@ -508,7 +508,7 @@
 		list-style: none;
 		margin: 0;
 		padding: 0.75rem 0;
-		border-top: 1px solid #eef2f1;
+		border-top: 1px solid #eef1f6;
 	}
 	.run-head {
 		display: flex;

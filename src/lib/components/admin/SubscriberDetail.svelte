@@ -181,7 +181,7 @@
 		margin: 0;
 		padding: 0;
 		border: 1px solid var(--na-border);
-		border-radius: 8px;
+		border-radius: 6px;
 		background: #fff;
 		color: var(--na-muted);
 	}
@@ -193,7 +193,7 @@
 	section {
 		margin: 0;
 		padding: 0.875rem 0;
-		border-bottom: 1px solid #eef2f1;
+		border-bottom: 1px solid #eef1f6;
 	}
 	section.last {
 		border-bottom: 0;
@@ -214,7 +214,7 @@
 		display: flex;
 		flex-direction: column;
 		padding: 0.625rem;
-		border-radius: 10px;
+		border-radius: 6px;
 		background: var(--na-bg);
 	}
 	.kpi strong {
@@ -282,7 +282,7 @@
 		height: 10px;
 		border-radius: 50%;
 		background: #fff;
-		border: 2px solid var(--na-teal);
+		border: 2px solid var(--na-primary);
 	}
 	.timeline li.muted::before {
 		border-color: var(--na-border-strong);
@@ -304,10 +304,10 @@
 		min-height: 2.5rem;
 		margin: 0;
 		padding: 0 0.75rem;
-		border: 1px solid var(--na-teal);
-		border-radius: 10px;
+		border: 1px solid var(--na-primary);
+		border-radius: 6px;
 		background: #fff;
-		color: var(--na-teal);
+		color: var(--na-primary);
 		font-size: 0.875rem;
 		font-weight: 600;
 	}
@@ -322,7 +322,7 @@
 		font-size: 0.8125rem;
 		font-weight: 600;
 		color: var(--na-muted);
-		background: #eef2f1;
+		background: #eef1f6;
 	}
 	.status-confirmed {
 		color: #1f5e40;
@@ -352,7 +352,7 @@
 			padding: 0.75rem 1rem 0;
 			border: 0;
 			background: none;
-			color: var(--na-teal);
+			color: var(--na-primary);
 			font-weight: 600;
 			text-align: left;
 		}

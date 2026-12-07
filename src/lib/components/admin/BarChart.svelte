@@ -102,7 +102,7 @@
 		overflow: visible;
 	}
 	.grid {
-		stroke: #eef2f1;
+		stroke: #eef1f6;
 		stroke-width: 1;
 	}
 	.axis {
@@ -118,7 +118,7 @@
 		fill: transparent;
 	}
 	.bar {
-		fill: var(--na-teal);
+		fill: var(--na-primary);
 		transition: opacity 0.12s;
 	}
 	.bar.dim {
@@ -130,7 +130,7 @@
 		display: flex;
 		flex-direction: column;
 		padding: 0.375rem 0.625rem;
-		border-radius: 8px;
+		border-radius: 6px;
 		background: var(--na-ink);
 		color: #fff;
 		font-size: 0.75rem;

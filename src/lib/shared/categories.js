@@ -10,8 +10,8 @@ export const CATEGORIES = [
 	{
 		slug: 'tir18m',
 		short: '18m',
-		color: '#2B6F71',
-		bg: '#E3EFEE',
+		color: '#1D4F91',
+		bg: '#E4ECF7',
 		label: 'Tir à 18m',
 		subtitle: 'Compétitions en salle',
 		emoji: '🎯',

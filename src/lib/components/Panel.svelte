@@ -25,7 +25,7 @@
 	.na-panel {
 		background: #fff;
 		border: 1px solid var(--na-border);
-		border-radius: 20px;
+		border-radius: 8px;
 		padding: 1.5rem 2rem;
 		box-shadow: 0 12px 32px rgba(18, 35, 43, 0.06);
 		display: flex;
@@ -55,7 +55,7 @@
 		}
 		.na-panel {
 			padding: 1.125rem;
-			border-radius: 18px;
+			border-radius: 8px;
 		}
 		h1 {
 			font-size: 1.3125rem;

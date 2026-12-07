@@ -248,7 +248,7 @@
 		margin: 0;
 		padding: 1.25rem;
 		border: 1px solid var(--na-border);
-		border-radius: 16px;
+		border-radius: 8px;
 		background: #fff;
 	}
 	.editor {
@@ -282,7 +282,7 @@
 	.field textarea {
 		margin: 0;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		font-size: 0.9375rem;
 	}
 	.field input {
@@ -306,7 +306,7 @@
 		padding: 0;
 		border: 0;
 		background: none;
-		color: var(--na-teal);
+		color: var(--na-primary);
 		font-size: 0.8125rem;
 		font-weight: 600;
 		text-decoration: underline;
@@ -325,7 +325,7 @@
 		min-height: 2.5rem;
 		padding: 0 0.75rem;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		background: #fff;
 		font-weight: 600;
 		cursor: pointer;
@@ -340,19 +340,19 @@
 		clip-path: inset(50%);
 	}
 	.chip:has(input:focus-visible) {
-		outline: 3px solid color-mix(in srgb, var(--na-teal) 45%, transparent);
+		outline: 3px solid color-mix(in srgb, var(--na-primary) 45%, transparent);
 		outline-offset: 2px;
 	}
 	.check {
 		display: none;
-		color: var(--na-teal);
+		color: var(--na-primary);
 	}
 	.chip:has(input:checked) .check {
 		display: inline;
 	}
 	.chip:has(input:checked) {
-		border-color: var(--na-teal);
-		background: #f2f8f7;
+		border-color: var(--na-primary);
+		background: #f1f5fb;
 	}
 	.dot {
 		width: 9px;
@@ -400,8 +400,8 @@
 		height: 640px;
 		min-height: 320px;
 		border: 1px solid var(--na-border);
-		border-radius: 12px;
-		background: #eef2f1;
+		border-radius: 6px;
+		background: #eef1f6;
 	}
 	.preview-note {
 		margin-top: 0.5rem;
@@ -409,7 +409,7 @@
 	.empty {
 		margin: 0;
 		padding: 2.5rem 1rem;
-		border-radius: 12px;
+		border-radius: 6px;
 		background: var(--na-bg);
 		text-align: center;
 		font-size: 0.875rem;
@@ -426,7 +426,7 @@
 	}
 	th {
 		padding: 0.625rem 0.75rem;
-		background: #fafbfb;
+		background: #fafbfd;
 		color: var(--na-muted);
 		font-weight: 600;
 		text-align: left;
@@ -435,7 +435,7 @@
 	td {
 		padding: 0.625rem 0.75rem;
 		border: 0;
-		border-top: 1px solid #eef2f1;
+		border-top: 1px solid #eef1f6;
 	}
 	.nowrap {
 		white-space: nowrap;
@@ -446,7 +446,7 @@
 		border-radius: 999px;
 		font-size: 0.75rem;
 		font-weight: 600;
-		background: #eef2f1;
+		background: #eef1f6;
 		color: var(--na-muted);
 	}
 	.status-sent {

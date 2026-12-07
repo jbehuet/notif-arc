@@ -63,6 +63,6 @@
 		margin: 0;
 	}
 	a {
-		color: var(--na-teal);
+		color: var(--na-primary);
 	}
 </style>

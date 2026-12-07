@@ -77,8 +77,19 @@
 		color: var(--na-ink);
 	}
 	.admin-header {
+		background: var(--na-night);
+	}
+	/* Liseré aux couleurs de la cible, comme sur le site. */
+	.admin-header::before {
+		content: '';
+		display: block;
+		height: 4px;
+		background: var(--na-stripe);
+	}
+	.brand img {
+		padding: 3px;
+		border-radius: 50%;
 		background: #fff;
-		border-bottom: 1px solid var(--na-border);
 	}
 	.inner {
 		max-width: 1200px;
@@ -94,7 +105,7 @@
 		align-items: center;
 		gap: 0.625rem;
 		text-decoration: none;
-		color: var(--na-ink);
+		color: #fff;
 		font-family: var(--na-font-title);
 		font-size: 1.25rem;
 		font-weight: 700;
@@ -102,8 +113,8 @@
 	.badge {
 		padding: 0.125rem 0.5rem;
 		border-radius: 999px;
-		background: var(--na-ink);
-		color: #fff;
+		background: #fff;
+		color: var(--na-night);
 		font-family: inherit;
 		font-size: 0.6875rem;
 		font-weight: 600;
@@ -121,15 +132,18 @@
 		align-items: center;
 		min-height: 2.75rem;
 		padding: 0 0.875rem;
-		border-radius: 10px;
-		color: var(--na-text-2);
+		border-radius: 6px;
+		color: #c7d0de;
 		font-size: 0.9375rem;
 		font-weight: 500;
 		text-decoration: none;
 	}
+	nav a:hover {
+		color: #fff;
+	}
 	nav a[aria-current='page'] {
-		background: #e3efee;
-		color: var(--na-ink);
+		background: rgba(255, 255, 255, 0.14);
+		color: #fff;
 		font-weight: 600;
 	}
 	form {
@@ -145,12 +159,12 @@
 		padding: 0 0.25rem;
 		border: 0;
 		background: none;
-		color: var(--na-text-2);
+		color: #c7d0de;
 		font-size: 0.875rem;
 		font-weight: 500;
 	}
 	.logout:hover {
-		color: var(--na-ink);
+		color: #fff;
 	}
 	.logout svg {
 		fill: none;

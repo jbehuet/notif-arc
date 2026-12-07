@@ -127,7 +127,7 @@
 		margin: 0;
 		padding: 0.5rem 1.25rem 1.25rem;
 		border: 1px solid var(--na-border);
-		border-radius: 16px;
+		border-radius: 8px;
 		background: #fff;
 	}
 	.box > .na-message {
@@ -140,7 +140,7 @@
 		gap: 1.5rem;
 		margin: 0;
 		padding: 1.125rem 0;
-		border-bottom: 1px solid #eef2f1;
+		border-bottom: 1px solid #eef1f6;
 	}
 	.text {
 		flex: 1;
@@ -170,7 +170,7 @@
 		height: 2.75rem;
 		margin: 0;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		text-align: right;
 	}
 	input[role='switch'] {

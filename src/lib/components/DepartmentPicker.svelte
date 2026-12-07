@@ -55,7 +55,7 @@
 	.departments {
 		margin: 0;
 		border: 1.5px solid var(--na-border-strong);
-		border-radius: 12px;
+		border-radius: 6px;
 		background: #fff;
 	}
 	summary {
@@ -84,7 +84,7 @@
 		content: '▸';
 		display: inline-block;
 		width: 1rem;
-		color: var(--na-teal);
+		color: var(--na-primary);
 		transition: transform 0.15s;
 	}
 	details[open] .title::before {
@@ -96,7 +96,7 @@
 	}
 	.value {
 		font-size: 0.875rem;
-		color: var(--na-teal);
+		color: var(--na-primary);
 		font-weight: 600;
 	}
 	.body {
@@ -126,7 +126,7 @@
 		margin: 0;
 		padding: 0.5rem 0.625rem;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 10px;
+		border-radius: 6px;
 		cursor: pointer;
 		font-size: 0.875rem;
 	}
@@ -139,25 +139,25 @@
 		clip-path: inset(50%);
 	}
 	.dep:has(input:checked) {
-		border-color: var(--na-teal);
-		background: #f2f8f7;
+		border-color: var(--na-primary);
+		background: #f1f5fb;
 	}
 	.dep:has(input:focus-visible) {
-		outline: 3px solid color-mix(in srgb, var(--na-teal) 45%, transparent);
+		outline: 3px solid color-mix(in srgb, var(--na-primary) 45%, transparent);
 		outline-offset: 2px;
 	}
 	.code {
 		flex: 0 0 auto;
 		min-width: 1.75rem;
 		padding: 0.0625rem 0.25rem;
-		border-radius: 6px;
-		background: #eef2f1;
+		border-radius: 4px;
+		background: #eef1f6;
 		text-align: center;
 		font-weight: 700;
 		color: var(--na-ink);
 	}
 	.dep:has(input:checked) .code {
-		background: var(--na-teal);
+		background: var(--na-primary);
 		color: #fff;
 	}
 	.name {
@@ -172,7 +172,7 @@
 		padding: 0;
 		border: 0;
 		background: none;
-		color: var(--na-teal);
+		color: var(--na-primary);
 		font-size: 0.8125rem;
 		font-weight: 600;
 		text-decoration: underline;

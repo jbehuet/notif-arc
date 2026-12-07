@@ -3,29 +3,39 @@
 @use 'responsive';
 
 :root {
-	/* Palette NotifArc */
-	--na-ink: #12232b;
-	--na-text-2: #3d4f56;
-	--na-muted: #5a6b71;
-	--na-teal: #2b6f71;
-	--na-teal-dark: #1c4f51;
-	--na-brand: #3a9092; /* couleur du logo NotifArc */
-	--na-bg: #f5f7f6;
-	--na-border: #e2e8e6;
-	--na-border-strong: #cbd5d2;
+	/* Palette NotifArc : bleu marine, bandeau bleu nuit, liseré aux couleurs de la cible */
+	--na-ink: #13213c;
+	--na-text-2: #3d4a5c;
+	--na-muted: #5a6577;
+	--na-primary: #1d4f91;
+	--na-primary-dark: #163d73;
+	--na-night: #13213c; /* bandeau d'en-tête et pied de page */
+	--na-target-red: #e84b37;
+	--na-target-gold: #f2b705;
+	/* Liseré : coupe d'une cible (bleu, rouge, jaune au centre, rouge, bleu). */
+	--na-stripe: linear-gradient(
+		90deg,
+		var(--na-primary) 0 30%,
+		var(--na-target-red) 30% 45%,
+		var(--na-target-gold) 45% 55%,
+		var(--na-target-red) 55% 70%,
+		var(--na-primary) 70% 100%
+	);
+	--na-bg: #f5f7fa;
+	--na-border: #e2e7ef;
+	--na-border-strong: #cad3df;
 	--na-font-title: 'Outfit', system-ui, sans-serif;
 
 	--pico-font-family: 'Inter', system-ui, sans-serif;
-	--pico-primary: #2b6f71 !important;
-	--pico-primary-hover: #1c4f51 !important;
-	--pico-primary-background: #2b6f71 !important;
-	--pico-primary-hover-background: #1c4f51 !important;
-	--pico-primary-border: #2b6f71 !important;
-	--pico-primary-hover-border: #1c4f51 !important;
-	--pico-primary-underline: rgba(43, 111, 113, 0.5) !important;
-	--pico-secondary: #56c69d !important;
-	--pico-secondary-background: #56c69d !important;
-	--pico-accordion-active-summary-color: #2b6f71 !important;
+	--pico-primary: #1d4f91 !important;
+	--pico-primary-hover: #163d73 !important;
+	--pico-primary-background: #1d4f91 !important;
+	--pico-primary-hover-background: #163d73 !important;
+	--pico-primary-border: #1d4f91 !important;
+	--pico-primary-hover-border: #163d73 !important;
+	--pico-primary-underline: rgba(29, 79, 145, 0.5) !important;
+	--pico-accordion-active-summary-color: #1d4f91 !important;
+	--pico-border-radius: 4px;
 }
 
 body {
@@ -97,7 +107,7 @@ body {
 	min-height: 3.25rem;
 	margin: 0;
 	padding: 0 1.5rem;
-	border-radius: 12px;
+	border-radius: 6px;
 	font-size: 1rem;
 	font-weight: 600;
 	text-decoration: none;
@@ -106,10 +116,10 @@ body {
 
 .na-btn {
 	border: 0;
-	background: var(--na-teal);
+	background: var(--na-primary);
 	color: #fff;
 	&:hover {
-		background: var(--na-teal-dark);
+		background: var(--na-primary-dark);
 		color: #fff;
 	}
 }
@@ -138,7 +148,7 @@ body {
 .na-message {
 	margin: 0;
 	padding: 0.75rem 0.875rem;
-	border-radius: 10px;
+	border-radius: 6px;
 	font-size: 0.9375rem;
 	line-height: 1.5;
 	&.ok {

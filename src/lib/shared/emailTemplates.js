@@ -12,21 +12,38 @@ import { departmentsLabel, filterByDepartments } from './departments.js';
 import { richTextToHtml, richTextToText } from './richText.js';
 
 const C = {
-	ink: '#12232B',
-	text2: '#3D4F56',
-	muted: '#5A6B71',
-	teal: '#2B6F71',
-	brand: '#3A9092',
-	bg: '#EEF2F1',
-	soft: '#F5F7F6',
-	dateBg: '#EEF4F3',
-	border: '#E2E8E6',
+	ink: '#13213c',
+	text2: '#3d4a5c',
+	muted: '#5a6577',
+	primary: '#1d4f91',
+	brand: '#13213c', // nom « NotifArc » en noir
+	red: '#e84b37',
+	gold: '#f2b705',
+	bg: '#eef1f6',
+	soft: '#f5f7fa',
+	dateBg: '#eef3f9',
+	border: '#e2e7ef',
 	danger: '#A8361B'
 };
 const FONT = "Inter, 'Segoe UI', Helvetica, Arial, sans-serif";
 const TITLE_FONT = "Outfit, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 const LEAGUE = LEAGUES[0];
+
+// Liseré aux couleurs de la cible (comme l'en-tête du site), en cellules de tableau :
+// les dégradés CSS ne passent pas dans tous les clients mail.
+const stripe = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>${[
+	[C.primary, 30],
+	[C.red, 15],
+	[C.gold, 10],
+	[C.red, 15],
+	[C.primary, 30]
+]
+	.map(
+		([color, w]) =>
+			`<td width="${w}%" height="6" bgcolor="${color}" style="height:6px;background:${color};font-size:0;line-height:0;">&nbsp;</td>`
+	)
+	.join('')}</tr></table>`;
 
 /** Échappe un texte pour l'insérer dans du HTML (contenu ou attribut). */
 export function escapeHtml(value) {
@@ -66,8 +83,8 @@ const dateLabel = (e) => (e.days ? `${e.days} ${e.month}` : e.rawDate);
 
 function button(href, label) {
 	return `<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
-<td bgcolor="${C.teal}" style="border-radius:10px;">
-<a href="${escapeHtml(href)}" style="display:inline-block;padding:13px 22px;font-family:${FONT};font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:10px;">${escapeHtml(label)}</a>
+<td bgcolor="${C.primary}" style="border-radius:6px;">
+<a href="${escapeHtml(href)}" style="display:inline-block;padding:13px 22px;font-family:${FONT};font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:6px;">${escapeHtml(label)}</a>
 </td></tr></table>`;
 }
 
@@ -90,15 +107,15 @@ function categoryTitle(category) {
 function mandateCard(baseUrl, e, track) {
 	const date = e.days
 		? `<div style="font-family:${TITLE_FONT};font-size:17px;font-weight:700;color:${C.ink};line-height:1.2;">${escapeHtml(e.days)}</div>
-<div style="font-family:${FONT};font-size:12px;font-weight:600;color:${C.teal};text-transform:uppercase;">${escapeHtml(e.month)}</div>`
+<div style="font-family:${FONT};font-size:12px;font-weight:600;color:${C.primary};text-transform:uppercase;">${escapeHtml(e.month)}</div>`
 		: `<div style="font-family:${FONT};font-size:12px;color:${C.muted};">${escapeHtml(e.rawDate) || '&nbsp;'}</div>`;
-	return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 10px;border:1px solid ${C.border};border-radius:12px;border-collapse:separate;"><tr>
+	return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 10px;border:1px solid ${C.border};border-radius:6px;border-collapse:separate;"><tr>
 <td width="68" valign="middle" style="width:68px;padding:12px 0 12px 12px;">
-<table role="presentation" width="68" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" bgcolor="${C.dateBg}" style="padding:8px 4px;border-radius:10px;">${date}</td></tr></table>
+<table role="presentation" width="68" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" bgcolor="${C.dateBg}" style="padding:8px 4px;border-radius:6px;">${date}</td></tr></table>
 </td>
 <td valign="middle" style="padding:12px 14px;font-family:${FONT};font-size:16px;font-weight:600;color:${C.ink};"><a href="${escapeHtml(mandateLink(baseUrl, e.href, track))}" style="color:${C.ink};text-decoration:none;">${escapeHtml(placeLabel(e))}</a></td>
 <td align="right" valign="middle" style="padding:12px 12px 12px 0;white-space:nowrap;">
-<a href="${escapeHtml(mandateLink(baseUrl, e.href, track))}" style="display:inline-block;padding:9px 14px;border-radius:9px;background:${C.teal};font-family:${FONT};font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;">Voir</a>
+<a href="${escapeHtml(mandateLink(baseUrl, e.href, track))}" style="display:inline-block;padding:9px 14px;border-radius:9px;background:${C.primary};font-family:${FONT};font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;">Voir</a>
 </td></tr></table>`;
 }
 
@@ -106,17 +123,17 @@ function mandateCard(baseUrl, e, track) {
 function mandateLine(baseUrl, e, track) {
 	return `<tr>
 <td width="96" valign="top" style="width:96px;padding:7px 0;border-top:1px solid ${C.border};font-family:${FONT};font-size:14px;color:${C.muted};white-space:nowrap;">${escapeHtml(dateLabel(e))}</td>
-<td valign="top" style="padding:7px 0;border-top:1px solid ${C.border};font-family:${FONT};font-size:15px;"><a href="${escapeHtml(mandateLink(baseUrl, e.href, track))}" style="color:${C.teal};font-weight:600;text-decoration:none;">${escapeHtml(placeLabel(e))}</a></td>
+<td valign="top" style="padding:7px 0;border-top:1px solid ${C.border};font-family:${FONT};font-size:15px;"><a href="${escapeHtml(mandateLink(baseUrl, e.href, track))}" style="color:${C.primary};font-weight:600;text-decoration:none;">${escapeHtml(placeLabel(e))}</a></td>
 </tr>`;
 }
 
 function note(html) {
 	return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:4px 0 24px;"><tr>
-<td bgcolor="${C.soft}" style="padding:14px 18px;border-radius:12px;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.text2};">${html}</td>
+<td bgcolor="${C.soft}" style="padding:14px 18px;border-radius:6px;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.text2};">${html}</td>
 </tr></table>`;
 }
 
-function link(href, label, color = C.teal) {
+function link(href, label, color = C.primary) {
 	return `<a href="${escapeHtml(href)}" style="color:${color};text-decoration:underline;">${escapeHtml(label)}</a>`;
 }
 
@@ -135,13 +152,13 @@ function footer({ baseUrl, token, categories, departments }) {
 	const deps = departmentsLabel(departments);
 	const t = encodeURIComponent(token);
 	return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 16px;"><tr>
-<td bgcolor="${C.soft}" style="padding:16px 18px;border-radius:12px;font-family:${FONT};">
+<td bgcolor="${C.soft}" style="padding:16px 18px;border-radius:6px;font-family:${FONT};">
 <div style="font-size:14px;font-weight:600;color:${C.ink};margin:0 0 4px;">Vos alertes</div>
 ${labels.length ? `<div style="font-size:14px;line-height:1.5;color:${C.text2};">${escapeHtml(labels.join(', '))}</div>` : ''}
 <div style="font-size:14px;line-height:1.5;color:${C.text2};margin:0 0 12px;">${escapeHtml(deps ? `Départements : ${deps}` : `Toute la ligue ${LEAGUE.label}`)}</div>
 <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
-<td style="border:1.5px solid ${C.teal};border-radius:10px;background:#FFFFFF;">
-<a href="${escapeHtml(`${baseUrl}/preferences?t=${t}`)}" style="display:inline-block;padding:10px 18px;font-family:${FONT};font-size:14px;font-weight:600;color:${C.teal};text-decoration:none;border-radius:10px;">Gérer mes préférences</a>
+<td style="border:1.5px solid ${C.primary};border-radius:6px;background:#FFFFFF;">
+<a href="${escapeHtml(`${baseUrl}/preferences?t=${t}`)}" style="display:inline-block;padding:10px 18px;font-family:${FONT};font-size:14px;font-weight:600;color:${C.primary};text-decoration:none;border-radius:6px;">Gérer mes préférences</a>
 </td></tr></table>
 </td></tr></table>
 Une suggestion ? Répondez simplement à cet email.<br />
@@ -167,7 +184,8 @@ function layout({ baseUrl, preheader, title, content, footerHtml }) {
 <body style="margin:0;padding:0;background:${C.bg};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.bg};">${escapeHtml(preheader)}</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${C.bg}" style="background:${C.bg};"><tr><td class="na-outer" align="center" style="padding:24px 12px;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#FFFFFF;border:1px solid ${C.border};border-radius:16px;border-collapse:separate;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#FFFFFF;border:1px solid ${C.border};border-radius:8px;border-collapse:separate;overflow:hidden;">
+<tr><td style="padding:0;font-size:0;line-height:0;">${stripe}</td></tr>
 <tr><td class="na-pad" style="padding:20px 28px;border-bottom:1px solid ${C.border};">
 <a href="${escapeHtml(baseUrl)}" style="text-decoration:none;">
 <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
@@ -388,7 +406,7 @@ export function announcementEmail({ baseUrl, token, categories, departments, sub
 		p: `margin:0 0 16px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.text2};`,
 		ul: `margin:0 0 16px;padding-left:22px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.text2};`,
 		li: 'margin:0 0 6px;',
-		a: `color:${C.teal};text-decoration:underline;`,
+		a: `color:${C.primary};text-decoration:underline;`,
 		strong: `color:${C.ink};`
 	});
 	const text = richTextToText(body);

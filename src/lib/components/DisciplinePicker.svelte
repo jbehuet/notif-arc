@@ -55,7 +55,7 @@
 		margin: 0;
 		padding: 0.75rem 0.625rem 0.75rem 0.75rem;
 		border: 1.5px solid var(--na-border-strong);
-		border-radius: 12px;
+		border-radius: 6px;
 		background: #fff;
 		cursor: pointer;
 		transition:
@@ -68,11 +68,11 @@
 		pointer-events: none;
 	}
 	.card:has(input:checked) {
-		border-color: var(--na-teal);
-		background: #f2f8f7;
+		border-color: var(--na-primary);
+		background: #f1f5fb;
 	}
 	.card:has(input:focus-visible) {
-		outline: 3px solid color-mix(in srgb, var(--na-teal) 45%, transparent);
+		outline: 3px solid color-mix(in srgb, var(--na-primary) 45%, transparent);
 		outline-offset: 2px;
 	}
 	.dot {
@@ -108,8 +108,8 @@
 		width: 20px;
 		height: 20px;
 		box-sizing: border-box;
-		border-radius: 6px;
-		border: 1.5px solid #9aa8ad;
+		border-radius: 4px;
+		border: 1.5px solid #9aa5b4;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -121,8 +121,8 @@
 		visibility: hidden;
 	}
 	.card:has(input:checked) .box {
-		background: var(--na-teal);
-		border-color: var(--na-teal);
+		background: var(--na-primary);
+		border-color: var(--na-primary);
 	}
 	.card:has(input:checked) .box svg {
 		visibility: visible;

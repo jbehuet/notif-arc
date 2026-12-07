@@ -94,7 +94,7 @@
 		margin: 0;
 		background: #fff;
 		border: 1px solid var(--na-border);
-		border-radius: 20px;
+		border-radius: 8px;
 		padding: 1.5rem 2rem;
 		box-shadow: 0 12px 32px rgba(18, 35, 43, 0.06);
 		display: flex;
@@ -120,7 +120,7 @@
 		margin: 0;
 		padding: 0 1rem;
 		border: 1px solid var(--na-border-strong);
-		border-radius: 12px;
+		border-radius: 6px;
 		font-size: 1rem;
 	}
 	.row button {
@@ -130,14 +130,14 @@
 		margin: 0;
 		padding: 0 1.75rem;
 		border: 0;
-		border-radius: 12px;
-		background: var(--na-teal);
+		border-radius: 6px;
+		background: var(--na-primary);
 		color: #fff;
 		font-size: 1rem;
 		font-weight: 600;
 	}
 	.row button:hover {
-		background: var(--na-teal-dark);
+		background: var(--na-primary-dark);
 	}
 	.honey {
 		position: absolute;
@@ -148,7 +148,7 @@
 	.message {
 		margin: 0;
 		padding: 0.75rem 0.875rem;
-		border-radius: 10px;
+		border-radius: 6px;
 		font-size: 0.9375rem;
 	}
 	.message.ok {
@@ -168,7 +168,7 @@
 	@media (max-width: 720px) {
 		.subscribe {
 			padding: 1.125rem;
-			border-radius: 18px;
+			border-radius: 8px;
 			gap: 1.125rem;
 		}
 		h2 {
