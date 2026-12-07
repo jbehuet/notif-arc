@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { state, reset } from '#lib/testing/setup.js';
 import { FFTA_KEY } from '#lib/shared/fftaCalendar.js';
@@ -19,6 +19,7 @@ function upload(files) {
 
 describe('Admin > Calendrier FFTA (import)', () => {
 	beforeEach(() => reset());
+	afterEach(() => vi.useRealTimers());
 
 	it('importe plusieurs pages enregistrées, sans appel réseau', async () => {
 		const res = await upload([
@@ -64,5 +65,28 @@ describe('Admin > Calendrier FFTA (import)', () => {
 
 		await importFftaItems(state.store, [], Date.now() - 10 * day);
 		expect((await load()).staleDays).toBe(10);
+	});
+
+	it('synchronisation : liens CRNATA, mandat ffta.fr absent de CRNATA, CRNATA absent de ffta.fr', async () => {
+		// Pages enregistrées en décembre 2026 : « aujourd'hui » fixé à cette date.
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-07T08:00:00Z'));
+		await upload([['p1.html', fixture('ffta-page1.html')]]);
+		state.store.data.set(
+			'nouvelle_aquitaine_events.json',
+			JSON.stringify({
+				tir18m: [
+					{ href: 'c-merignac', title: 'Mérignac (33)', date: '- 12/12/2026 - 13/12/2026' },
+					{ href: 'c-pau', title: 'Pau (64)', date: '- 12/12/2026 - 13/12/2026' }
+				]
+			})
+		);
+		const data = await load();
+		const merignac = data.items.find((i) => i.place === 'MÉRIGNAC');
+		expect(merignac).toMatchObject({ crnataHref: 'c-merignac', status: 'crnata', dep: '33' });
+		// Ruelle : mandat PDF sur ffta.fr, pas sur CRNATA.
+		expect(data.items.find((i) => i.place === 'RUELLE SUR TOUVRE')?.status).toBe('ffta');
+		expect(data.crnataOnly.map((e) => e.place)).toEqual(['Pau (64)']);
+		expect(new URL(data.openUrl).searchParams.getAll('dep[]')).toHaveLength(12);
 	});
 });
