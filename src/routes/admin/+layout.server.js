@@ -1,5 +1,5 @@
-import { Bucket } from '$lib/utils/bucket.js';
-import { SettingsStore } from '$lib/shared/settings.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { SettingsStore } from '#lib/shared/settings.js';
 
 export const load = async ({ locals }) => {
 	const admin = locals.admin ?? null;

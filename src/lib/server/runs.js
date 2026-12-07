@@ -1,5 +1,5 @@
-import { LogsStore } from '$lib/shared/logsStore.js';
-import { runTime, summarizeRun } from '$lib/shared/runLog.js';
+import { LogsStore } from '#lib/shared/logsStore.js';
+import { runTime, summarizeRun } from '#lib/shared/runLog.js';
 
 /**
  * Derniers passages de la tâche planifiée (48 h d'historique), du plus récent au plus ancien.

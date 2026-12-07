@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMemoryStore } from '$lib/testing/memoryStore.js';
+import { createMemoryStore } from '#lib/testing/memoryStore.js';
 import { clearPreview, copyToPreview, previewStoreName } from './previewData.js';
 
 describe('previewStoreName', () => {

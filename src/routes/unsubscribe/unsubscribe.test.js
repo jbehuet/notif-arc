@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { state, reset } from '$lib/testing/setup.js';
+import { state, reset } from '#lib/testing/setup.js';
 import { load, actions } from './+page.server.js';
-import { statsKey } from '$lib/shared/statsStore.js';
+import { statsKey } from '#lib/shared/statsStore.js';
 
 const user = { email: 'a@b.fr', status: 'confirmed', categories: ['tir18m'], token: 'tok' };
 const status = () => state.store.read('subscribers.json')[0].status;

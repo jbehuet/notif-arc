@@ -1,8 +1,8 @@
 import { json, text } from '@sveltejs/kit';
-import { isForbiddenCrossSiteForm } from '$lib/utils/csrf.js';
-import { adminAccess } from '$lib/utils/adminGuard.js';
-import { adminFromCookie } from '$lib/server/adminAuth.js';
-import { SESSION_COOKIE } from '$lib/shared/adminAuth.js';
+import { isForbiddenCrossSiteForm } from '#lib/utils/csrf.js';
+import { adminAccess } from '#lib/utils/adminGuard.js';
+import { adminFromCookie } from '#lib/server/adminAuth.js';
+import { SESSION_COOKIE } from '#lib/shared/adminAuth.js';
 
 /** @type {import('@sveltejs/kit').Handle} */
 export async function handle({ event, resolve }) {

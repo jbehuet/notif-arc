@@ -4,8 +4,8 @@
 // progression). L'identifiant vient du formulaire : un même formulaire envoyé deux fois
 // (double clic, nouvel essai du navigateur) n'envoie pas deux fois.
 
-import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
-import { announcementEmail } from '$lib/shared/emailTemplates.js';
+import { CATEGORIES, sanitizeCategories } from '#lib/shared/categories.js';
+import { announcementEmail } from '#lib/shared/emailTemplates.js';
 
 const PREFIX = 'campaigns/';
 const BATCH = 100; // limite de l'API batch de Resend

@@ -1,12 +1,12 @@
-import { Bucket } from '$lib/utils/bucket.js';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
-import { departmentsLabel, sanitizeDepartments } from '$lib/shared/departments.js';
-import { recentRuns } from '$lib/server/runs.js';
-import { shortDate, shortDateTime, sinceLabel } from '$lib/server/format.js';
-import { loadClicks, loadSends } from '$lib/server/activity.js';
-import { activityStats } from '$lib/shared/activityStats.js';
-import { SettingsStore } from '$lib/shared/settings.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { CATEGORIES, sanitizeCategories } from '#lib/shared/categories.js';
+import { departmentsLabel, sanitizeDepartments } from '#lib/shared/departments.js';
+import { recentRuns } from '#lib/server/runs.js';
+import { shortDate, shortDateTime, sinceLabel } from '#lib/server/format.js';
+import { loadClicks, loadSends } from '#lib/server/activity.js';
+import { activityStats } from '#lib/shared/activityStats.js';
+import { SettingsStore } from '#lib/shared/settings.js';
 
 const categoryLabel = (slug) => CATEGORIES.find((c) => c.slug === slug)?.label ?? null;
 

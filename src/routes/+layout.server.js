@@ -1,4 +1,4 @@
-import { config } from '$lib/server/config.js';
+import { config } from '#lib/server/config.js';
 
 export const load = () => ({
 	runtime: {

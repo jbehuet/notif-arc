@@ -1,6 +1,9 @@
 [build]
   command = "npm run build"
-  publish = "build"
+  publish = "build" # identique à l'option « publish » de l'adapter (vite.config.js)
+
+[build.environment]
+  NODE_VERSION = "22" # SvelteKit 3 : Node 22.17 minimum
 
 [functions]
   directory = "netlify/functions"

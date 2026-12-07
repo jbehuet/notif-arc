@@ -1,6 +1,6 @@
 <script>
 	import { resolve } from '$app/paths';
-	import Panel from '$lib/components/Panel.svelte';
+	import Panel from '#lib/components/Panel.svelte';
 
 	let { data } = $props();
 	const ok = $derived(data.status !== 'error');

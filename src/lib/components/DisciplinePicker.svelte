@@ -1,5 +1,5 @@
 <script>
-	import { CATEGORIES } from '$lib/shared/categories.js';
+	import { CATEGORIES } from '#lib/shared/categories.js';
 
 	/** Disciplines cochées (slugs), liées au formulaire parent. */
 	let { selected = $bindable([]), legend = 'Disciplines' } = $props();

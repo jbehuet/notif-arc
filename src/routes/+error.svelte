@@ -1,7 +1,7 @@
 <script>
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import Panel from '$lib/components/Panel.svelte';
+	import Panel from '#lib/components/Panel.svelte';
 
 	const notFound = $derived(page.status === 404);
 </script>

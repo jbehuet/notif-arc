@@ -1,8 +1,8 @@
 <script>
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
-	import { CATEGORIES } from '$lib/shared/categories.js';
-	import { firstCategoryWithEvents, formatEvents } from '$lib/shared/eventFormat.js';
+	import { refreshAll } from '$app/navigation';
+	import { CATEGORIES } from '#lib/shared/categories.js';
+	import { firstCategoryWithEvents, formatEvents } from '#lib/shared/eventFormat.js';
 
 	let { data, form } = $props();
 	let verifying = $state(false);
@@ -39,7 +39,7 @@
 			});
 			if (!res.ok) throw new Error(String(res.status));
 			message = `${place} retiré de la liste.`;
-			await invalidateAll();
+			await refreshAll();
 		} catch {
 			message = 'L’action a échoué. Réessayez.';
 		} finally {
@@ -146,7 +146,7 @@
 					use:enhance={() => {
 						verifying = true;
 						return async ({ update }) => {
-							await update({ reset: false, invalidateAll: false });
+							await update({ reset: false, refreshAll: false });
 							verifying = false;
 							checkOpen = true;
 						};

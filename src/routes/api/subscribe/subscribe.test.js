@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { state, reset, jsonRequest } from '$lib/testing/setup.js';
+import { state, reset, jsonRequest } from '#lib/testing/setup.js';
 import { POST } from './+server.js';
 
 const call = (body) => POST({ request: jsonRequest(body), url: new URL('https://test.local/') });

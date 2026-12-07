@@ -1,5 +1,5 @@
 <script>
-	import { DEPARTMENTS } from '$lib/shared/departments.js';
+	import { DEPARTMENTS } from '#lib/shared/departments.js';
 
 	/**
 	 * Départements choisis (codes). Aucun = tous les départements.

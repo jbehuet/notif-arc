@@ -1,6 +1,6 @@
 <script>
-	import SubscribeForm from '$lib/components/SubscribeForm.svelte';
-	import MandatesList from '$lib/components/MandatesList.svelte';
+	import SubscribeForm from '#lib/components/SubscribeForm.svelte';
+	import MandatesList from '#lib/components/MandatesList.svelte';
 
 	let { data } = $props();
 </script>

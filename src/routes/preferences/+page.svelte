@@ -1,9 +1,9 @@
 <script>
 	import { resolve } from '$app/paths';
-	import DisciplinePicker from '$lib/components/DisciplinePicker.svelte';
-	import Panel from '$lib/components/Panel.svelte';
-	import LeaguePicker from '$lib/components/LeaguePicker.svelte';
-	import DepartmentPicker from '$lib/components/DepartmentPicker.svelte';
+	import DisciplinePicker from '#lib/components/DisciplinePicker.svelte';
+	import Panel from '#lib/components/Panel.svelte';
+	import LeaguePicker from '#lib/components/LeaguePicker.svelte';
+	import DepartmentPicker from '#lib/components/DepartmentPicker.svelte';
 
 	let { data } = $props();
 

@@ -1,9 +1,9 @@
 <script>
-	import { invalidateAll } from '$app/navigation';
-	import { CATEGORIES } from '$lib/shared/categories.js';
-	import LastRun from '$lib/components/admin/LastRun.svelte';
-	import EngagementGauge from '$lib/components/admin/EngagementGauge.svelte';
-	import SubscriberDetail from '$lib/components/admin/SubscriberDetail.svelte';
+	import { refreshAll } from '$app/navigation';
+	import { CATEGORIES } from '#lib/shared/categories.js';
+	import LastRun from '#lib/components/admin/LastRun.svelte';
+	import EngagementGauge from '#lib/components/admin/EngagementGauge.svelte';
+	import SubscriberDetail from '#lib/components/admin/SubscriberDetail.svelte';
 
 	let { data } = $props();
 
@@ -93,7 +93,7 @@
 					preferences: `Lien des préférences envoyé à ${s.email}.`
 				}[key] ?? 'Modification enregistrée.';
 			if (key === 'unsubscribed') selectedEmail = '';
-			await invalidateAll();
+			await refreshAll();
 		} catch {
 			message = 'L’action a échoué. Réessayez.';
 		} finally {

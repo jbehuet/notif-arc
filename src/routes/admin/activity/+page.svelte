@@ -1,5 +1,5 @@
 <script>
-	import BarChart from '$lib/components/admin/BarChart.svelte';
+	import BarChart from '#lib/components/admin/BarChart.svelte';
 
 	let { data } = $props();
 

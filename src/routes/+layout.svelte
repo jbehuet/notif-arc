@@ -8,8 +8,8 @@
 	import '@fontsource/outfit/latin-600.css';
 	import '@fontsource/outfit/latin-700.css';
 	import '$styles/main.scss';
-	import SiteHeader from '$lib/components/SiteHeader.svelte';
-	import SiteFooter from '$lib/components/SiteFooter.svelte';
+	import SiteHeader from '#lib/components/SiteHeader.svelte';
+	import SiteFooter from '#lib/components/SiteFooter.svelte';
 
 	let { data, children } = $props();
 

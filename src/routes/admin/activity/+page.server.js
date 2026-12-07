@@ -1,14 +1,14 @@
-import { Bucket } from '$lib/utils/bucket.js';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
-import { loadClicks, loadSends } from '$lib/server/activity.js';
-import { StatsStore } from '$lib/shared/statsStore.js';
-import { activityStats } from '$lib/shared/activityStats.js';
-import { SettingsStore } from '$lib/shared/settings.js';
-import { shortDate } from '$lib/server/format.js';
-import { parseDates, parsePlace } from '$lib/shared/eventFormat.js';
-import { UNSUBSCRIBE_REASONS } from '$lib/shared/unsubscribeReasons.js';
-import { clickRate, subscriberCounts, sumGroup, topMandates } from '$lib/shared/usageStats.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { CATEGORIES, sanitizeCategories } from '#lib/shared/categories.js';
+import { loadClicks, loadSends } from '#lib/server/activity.js';
+import { StatsStore } from '#lib/shared/statsStore.js';
+import { activityStats } from '#lib/shared/activityStats.js';
+import { SettingsStore } from '#lib/shared/settings.js';
+import { shortDate } from '#lib/server/format.js';
+import { parseDates, parsePlace } from '#lib/shared/eventFormat.js';
+import { UNSUBSCRIBE_REASONS } from '#lib/shared/unsubscribeReasons.js';
+import { clickRate, subscriberCounts, sumGroup, topMandates } from '#lib/shared/usageStats.js';
 
 const label = (slug) => CATEGORIES.find((c) => c.slug === slug)?.short ?? slug;
 const MONTHS = [

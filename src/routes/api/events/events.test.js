@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reset, jsonRequest } from '$lib/testing/setup.js';
+import { reset, jsonRequest } from '#lib/testing/setup.js';
 import { DELETE } from './+server.js';
 
 describe('DELETE /api/events', () => {

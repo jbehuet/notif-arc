@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
-import { Bucket } from '$lib/utils/bucket.js';
-import { SETTINGS, SettingsStore } from '$lib/shared/settings.js';
-import { shortDateTime } from '$lib/server/format.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { SETTINGS, SettingsStore } from '#lib/shared/settings.js';
+import { shortDateTime } from '#lib/server/format.js';
 
 // Accès réservé : vérifié par src/hooks.server.js (session admin), action comprise.
 

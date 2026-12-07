@@ -1,13 +1,12 @@
-import { env } from '$env/dynamic/private';
-import { SECRET_KEY } from '$env/static/private';
-import { createSession, verifySession, verifyPassword, safeEqual } from '$lib/shared/adminAuth.js';
+import { ADMIN_EMAIL, ADMIN_PASSWORD_HASH, SECRET_KEY } from '$app/env/private';
+import { createSession, verifySession, verifyPassword, safeEqual } from '#lib/shared/adminAuth.js';
 
 // Variables Netlify (interface, lues à l'exécution) :
 // ADMIN_EMAIL, ADMIN_PASSWORD_HASH (généré avec `npm run admin:password`).
 function settings() {
 	return {
-		email: (env.ADMIN_EMAIL || '').trim().toLowerCase(),
-		passwordHash: (env.ADMIN_PASSWORD_HASH || '').trim(),
+		email: (ADMIN_EMAIL || '').trim().toLowerCase(),
+		passwordHash: (ADMIN_PASSWORD_HASH || '').trim(),
 		secret: SECRET_KEY
 	};
 }

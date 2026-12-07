@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { state, reset, jsonRequest } from '$lib/testing/setup.js';
-import { activityId, parseClickKey } from '$lib/shared/activity.js';
+import { state, reset, jsonRequest } from '#lib/testing/setup.js';
+import { activityId, parseClickKey } from '#lib/shared/activity.js';
 import { POST } from './+server.js';
 
 const clicks = () => [...state.store.data.keys()].map(parseClickKey).filter(Boolean);
@@ -18,7 +18,7 @@ describe('POST /api/activity', () => {
 		expect(clicks()).toEqual([
 			expect.objectContaining({ id: activityId('tok'), category: 'tir18m' })
 		]);
-		const { statsKey } = await import('$lib/shared/statsStore.js');
+		const { statsKey } = await import('#lib/shared/statsStore.js');
 		expect(state.store.read(statsKey())).toEqual({ clicks: { tir18m: 1 } });
 	});
 
@@ -42,7 +42,7 @@ describe('POST /api/activity', () => {
 		await POST({ request: jsonRequest({ a, c: 'tir18m', to: 'https://x.fr/m1' }) });
 		await POST({ request: jsonRequest({ a, c: 'tir18m', to: 'https://x.fr/m1' }) });
 		await POST({ request: jsonRequest({ a, c: 'tir18m', to: 'https://x.fr/inconnu' }) });
-		const { statsKey } = await import('$lib/shared/statsStore.js');
+		const { statsKey } = await import('#lib/shared/statsStore.js');
 		expect(state.store.read(statsKey()).top).toEqual({
 			'https://x.fr/m1': { t: 'Pau (64)', d: '- 13/12/2026', c: 'tir18m', n: 2 }
 		});

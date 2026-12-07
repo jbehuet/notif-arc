@@ -1,6 +1,6 @@
 import { error, json } from '@sveltejs/kit';
-import { Bucket } from '$lib/utils/bucket.js';
-import { EventsStore } from '$lib/shared/eventsStore.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { EventsStore } from '#lib/shared/eventsStore.js';
 
 export const DELETE = async ({ request, locals }) => {
 	const body = await request.json().catch(() => ({}));

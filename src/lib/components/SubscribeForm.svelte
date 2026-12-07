@@ -1,5 +1,5 @@
 <script>
-	import { CATEGORIES } from '$lib/shared/categories.js';
+	import { CATEGORIES } from '#lib/shared/categories.js';
 	import DisciplinePicker from './DisciplinePicker.svelte';
 	import LeaguePicker from './LeaguePicker.svelte';
 	import DepartmentPicker from './DepartmentPicker.svelte';
