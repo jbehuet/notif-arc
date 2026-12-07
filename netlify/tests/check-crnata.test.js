@@ -11,22 +11,20 @@ const listing = (links) =>
 		.map((href) => `<li><a href="${href}">Nouveau (33)</a> 12/12/2026</li>`)
 		.join('')}</ul></div>`;
 
-vi.mock('node-fetch', () => ({
-	default: vi.fn(async (url, init) => {
-		if (url.endsWith('/emails/batch')) {
-			state.batches.push(JSON.parse(init.body));
-			return new Response('{}', { status: 200 });
-		}
-		if (url.endsWith('/emails')) {
-			state.single.push(JSON.parse(init.body));
-			return new Response('{}', { status: 200 });
-		}
-		if (state.fail?.(url)) return new Response('erreur', { status: 500 });
-		if (state.html) return new Response(state.html(url), { status: 200 });
-		const html = url.includes('tir-a-18m') ? listing([NEW_EVENT]) : listing([]);
-		return new Response(html, { status: 200 });
-	})
-}));
+const fakeFetch = vi.fn(async (url, init) => {
+	if (url.endsWith('/emails/batch')) {
+		state.batches.push(JSON.parse(init.body));
+		return new Response('{}', { status: 200 });
+	}
+	if (url.endsWith('/emails')) {
+		state.single.push(JSON.parse(init.body));
+		return new Response('{}', { status: 200 });
+	}
+	if (state.fail?.(url)) return new Response('erreur', { status: 500 });
+	if (state.html) return new Response(state.html(url), { status: 200 });
+	const html = url.includes('tir-a-18m') ? listing([NEW_EVENT]) : listing([]);
+	return new Response(html, { status: 200 });
+});
 
 const { runCheck } = await import('../functions/_check-crnata-core.mjs');
 
@@ -36,6 +34,7 @@ describe('tâche planifiée check-crnata', () => {
 		state.single = [];
 		state.fail = null;
 		state.html = null;
+		vi.stubGlobal('fetch', fakeFetch);
 		process.env.ADMIN_EMAIL = 'admin@b.fr';
 		state.store = createMemoryStore({
 			'nouvelle_aquitaine_events.json': { tir18m: [] },
