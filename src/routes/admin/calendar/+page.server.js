@@ -3,17 +3,23 @@ import { EventsStore } from '#lib/shared/eventsStore.js';
 import { CATEGORIES } from '#lib/shared/categories.js';
 import { fail } from '@sveltejs/kit';
 import {
-	FFTA_DAYS,
-	fetchFftaCalendar,
+	fftaUrl,
 	findCrnataMandate,
-	mandateStatus
+	mandateStatus,
+	parseFftaPage
 } from '#lib/shared/fftaCalendar.js';
 import { parsePlace } from '#lib/shared/eventFormat.js';
-import { readFftaCalendar, saveFftaCalendar } from '#lib/shared/fftaStore.js';
+import {
+	fftaStaleDays,
+	fftaUpdatedAt,
+	importFftaItems,
+	readFftaCalendar
+} from '#lib/shared/fftaStore.js';
 import { shortDateTime } from '#lib/server/format.js';
 
-/** Délai minimum entre deux lectures : ffta.fr refuse les visites répétées. */
-export const _READ_INTERVAL_MS = 60 * 60 * 1000;
+const MAX_FILES = 10;
+const MAX_FILE_BYTES = 3 * 1024 * 1024;
+const iso = (t) => new Date(t).toISOString().slice(0, 10);
 
 const MONTHS = [
 	'janv.',
@@ -70,34 +76,42 @@ export const load = async () => {
 				color: category?.color ?? null
 			};
 		});
+	const updatedAt = fftaUpdatedAt(calendar);
 	return {
-		fetchedAt: calendar ? shortDateTime(calendar.fetchedAt) : null,
-		lastCompleteAt: calendar?.lastCompleteAt ? shortDateTime(calendar.lastCompleteAt) : null,
-		complete: Boolean(calendar?.ok),
-		// Ancien format (lecture par département) : premier message d'erreur.
-		error: calendar?.error ?? Object.values(calendar?.errors ?? {})[0] ?? null,
-		months: Math.round(FFTA_DAYS / 30),
-		nextReadAt:
-			calendar?.fetchedAt && Date.now() - calendar.fetchedAt < _READ_INTERVAL_MS
-				? shortDateTime(calendar.fetchedAt + _READ_INTERVAL_MS)
-				: null,
+		updatedAt: updatedAt ? shortDateTime(updatedAt) : null,
+		staleDays: fftaStaleDays(calendar),
+		// Liste ffta.fr de la ligue sur 4 mois, à ouvrir puis enregistrer depuis le navigateur.
+		openUrl: fftaUrl({ start: iso(Date.now()), end: iso(Date.now() + 120 * 86_400_000) }),
 		items
 	};
 };
 
 export const actions = {
-	// Lecture manuelle (pas de lecture automatique pour l'instant) : au plus une par heure,
-	// limitée à 8 s (fonctions Netlify).
-	read: async () => {
-		const store = Bucket();
-		const previous = await readFftaCalendar(store);
-		if (previous?.fetchedAt && Date.now() - previous.fetchedAt < _READ_INTERVAL_MS) {
-			return fail(429, {
-				error: `Une lecture par heure au plus : prochaine possible à ${shortDateTime(previous.fetchedAt + _READ_INTERVAL_MS)}.`
+	// Import des pages ffta.fr enregistrées depuis le navigateur (« Page web, HTML uniquement »).
+	import: async ({ request }) => {
+		const files = (await request.formData())
+			.getAll('pages')
+			.filter((f) => typeof f === 'object' && f && f.size > 0);
+		if (files.length === 0)
+			return fail(400, { error: 'Choisissez au moins une page enregistrée.' });
+		if (files.length > MAX_FILES)
+			return fail(400, { error: `${MAX_FILES} pages au plus à la fois.` });
+		const items = [];
+		const rejected = [];
+		for (const file of files) {
+			try {
+				if (file.size > MAX_FILE_BYTES) throw new Error('trop volumineux');
+				items.push(...parseFftaPage(await file.text()).items);
+			} catch {
+				rejected.push(file.name);
+			}
+		}
+		if (items.length === 0) {
+			return fail(400, {
+				error: `Aucune compétition trouvée : ${rejected.join(', ') || 'pages vides'}. Enregistrez la page de la liste des compétitions ffta.fr.`
 			});
 		}
-		const result = await fetchFftaCalendar({ deadline: Date.now() + 8000, pauseMs: 1500 });
-		await saveFftaCalendar(store, result);
-		return { read: true, pages: result.pages, count: result.items.length, error: result.error };
+		const { added } = await importFftaItems(Bucket(), items);
+		return { imported: true, count: items.length, added, files: files.length, rejected };
 	}
 };

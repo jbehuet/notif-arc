@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
 	FFTA_DEPARTMENTS,
-	fetchFftaCalendar,
 	fftaCategory,
 	fftaUrl,
 	findCrnataMandate,
@@ -109,57 +108,10 @@ describe('rapprochement avec les mandats CRNATA', () => {
 	});
 });
 
-describe('fetchFftaCalendar', () => {
-	const lastPage = page2.replace(/<nav class="pager"[\s\S]*<\/nav>/, '');
-
-	it('lit toute la ligue en une recherche, page après page, avec une pause', async () => {
-		const urls = [];
-		const pauses = [];
-		const fetchImpl = async (url) => {
-			urls.push(url);
-			return new Response(new URL(url).searchParams.get('page') === '0' ? page1 : lastPage);
-		};
-		const now = Date.UTC(2026, 11, 7);
-		const result = await fetchFftaCalendar({
-			fetchImpl,
-			now,
-			sleep: async (ms) => pauses.push(ms)
-		});
-		expect(result).toMatchObject({ error: null, pages: 2, complete: true });
-		expect(result.items).toHaveLength(11);
-		expect(urls).toHaveLength(2);
-		const q = new URL(urls[0]).searchParams;
-		expect(q.getAll('dep[]')).toEqual(Object.keys(FFTA_DEPARTMENTS));
-		expect(q.get('start')).toBe('2026-12-07');
-		expect(q.get('end')).toBe('2027-03-07');
-		expect(pauses).toEqual([2000]);
-	});
-
-	it('s’arrête au premier refus, sans nouvel essai, et garde ce qui a été lu', async () => {
-		const urls = [];
-		const fetchImpl = async (url) => {
-			urls.push(url);
-			return urls.length === 1 ? new Response(page1) : new Response('', { status: 403 });
-		};
-		const result = await fetchFftaCalendar({ fetchImpl, sleep: async () => {} });
-		expect(result).toMatchObject({ error: 'ffta.fr a répondu 403', pages: 1, complete: false });
-		expect(result.items).toHaveLength(6);
-		expect(urls).toHaveLength(2);
-	});
-
-	it('s’arrête à l’heure limite', async () => {
-		const fetchImpl = async () => new Response(page1);
-		const result = await fetchFftaCalendar({
-			fetchImpl,
-			deadline: Date.now() - 1,
-			sleep: async () => {}
-		});
-		expect(result).toMatchObject({ error: 'temps écoulé', pages: 0, complete: false });
-	});
-
-	it('construit l’adresse de la liste', () => {
+describe('fftaUrl', () => {
+	it('construit l’adresse de la liste de la ligue', () => {
 		const url = new URL(fftaUrl({ start: '2026-12-07', end: '2027-04-06', page: 2 }));
-		expect(url.searchParams.getAll('dep[]')).toHaveLength(12);
+		expect(url.searchParams.getAll('dep[]')).toEqual(Object.keys(FFTA_DEPARTMENTS));
 		expect(url.searchParams.get('page')).toBe('2');
 	});
 });

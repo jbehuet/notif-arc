@@ -69,6 +69,14 @@
 				<a href={resolve('/admin/settings')}>Reprendre</a>
 			</div>
 		{/if}
+		{#if page.data.fftaStaleDays !== null && page.data.fftaStaleDays !== undefined && !isIn('/admin/calendar')}
+			<div class="stale-calendar" role="status">
+				{page.data.fftaStaleDays === Infinity
+					? 'Calendrier FFTA pas encore importé.'
+					: `Calendrier FFTA pas mis à jour depuis ${page.data.fftaStaleDays} jours.`}
+				<a href={resolve('/admin/calendar')}>Mettre à jour</a>
+			</div>
+		{/if}
 		<main class="admin-main">
 			{#if section?.sub}
 				<nav class="subnav" aria-label={section.label}>
@@ -208,6 +216,18 @@
 		font-size: 0.875rem;
 		font-weight: 600;
 		text-align: center;
+	}
+	.stale-calendar {
+		padding: 0.5rem 1.5rem;
+		background: #eef3f9;
+		color: var(--na-primary-dark);
+		font-size: 0.875rem;
+		text-align: center;
+	}
+	.stale-calendar a {
+		margin-left: 0.5rem;
+		color: inherit;
+		font-weight: 600;
 	}
 	.paused a {
 		margin-left: 0.5rem;

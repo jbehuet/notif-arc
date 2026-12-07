@@ -3,7 +3,10 @@
 	import { CATEGORIES } from '#lib/shared/categories.js';
 
 	let { data, form } = $props();
-	let reading = $state(false);
+	let importing = $state(false);
+	// Ouvert si le calendrier est ancien ; reste ouvert après un import (message de résultat).
+	// svelte-ignore state_referenced_locally
+	let importOpen = $state(data.staleDays !== null);
 
 	const categories = CATEGORIES.filter((c) => !c.disabled);
 	const STATUS = {
@@ -38,56 +41,71 @@
 
 <div class="page">
 	<div class="head">
-		<div>
-			<h1>Calendrier FFTA</h1>
-			<p class="sub">
-				Compétitions des {data.months} prochains mois sur ffta.fr, rapprochées des mandats CRNATA. Lecture
-				manuelle, une par heure au plus. Mode test : visible uniquement ici, aucun email envoyé.
-			</p>
-		</div>
-		<form
-			method="POST"
-			action="?/read"
-			use:enhance={() => {
-				reading = true;
-				return async ({ update }) => {
-					await update({ reset: false });
-					reading = false;
-				};
-			}}
-		>
-			<button type="submit" class="na-btn-secondary" disabled={reading || Boolean(data.nextReadAt)}>
-				{reading ? 'Lecture de ffta.fr…' : 'Lire ffta.fr'}
-			</button>
-			{#if data.nextReadAt}
-				<small>Prochaine lecture possible à {data.nextReadAt}.</small>
-			{/if}
-		</form>
+		<h1>Calendrier FFTA</h1>
+		<p class="sub">
+			Compétitions à venir de la ligue publiées sur ffta.fr, rapprochées des mandats CRNATA.
+			{#if data.updatedAt}Mis à jour le {data.updatedAt}.{/if}
+		</p>
 	</div>
 
-	<div class="run" class:ko={data.fetchedAt && !data.complete} role="status">
-		{#if !data.fetchedAt}
-			<p>Pas encore de lecture : cliquez sur « Lire ffta.fr ».</p>
-		{:else if data.complete}
-			<p>
-				Dernière lecture : <strong>{data.fetchedAt}</strong>, {plural(
-					data.items.length,
-					'compétition',
-					'compétitions'
-				)} à venir.
-			</p>
-		{:else}
-			<p>Dernière lecture : <strong>{data.fetchedAt}</strong>, interrompue ({data.error}).</p>
-			<p class="hint">
-				{data.lastCompleteAt
-					? `Compétitions affichées : lecture complète du ${data.lastCompleteAt}, mise à jour avec ce qui a pu être lu.`
-					: 'Compétitions affichées : ce qui a pu être lu jusqu’ici.'}
-			</p>
-		{/if}
-		{#if form?.error && !form?.read}
-			<p class="hint">{form.error}</p>
-		{/if}
-	</div>
+	{#if data.staleDays !== null}
+		<p class="stale" role="status">
+			{data.staleDays === Infinity
+				? 'Calendrier pas encore importé.'
+				: `Calendrier pas mis à jour depuis ${data.staleDays} jours.`}
+			Importez la page ffta.fr ci-dessous.
+		</p>
+	{/if}
+
+	<details class="box import" bind:open={importOpen}>
+		<summary><h2>Mettre à jour depuis ffta.fr</h2></summary>
+		<div class="import-body">
+			<ol>
+				<li>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers ffta.fr -->
+					<a href={data.openUrl} target="_blank" rel="external noopener"
+						>Ouvrir le calendrier de la ligue sur ffta.fr</a
+					> (4 prochains mois, 12 départements).
+				</li>
+				<li>
+					Enregistrer chaque page de la liste : <strong>Fichier &gt; Enregistrer sous</strong>,
+					format « Page web, HTML uniquement ». Pour les pages suivantes, cliquer sur « 2 », « 3 »…
+					en bas de la liste et recommencer.
+				</li>
+				<li>Importer les fichiers enregistrés ici (plusieurs à la fois possible).</li>
+			</ol>
+			<form
+				method="POST"
+				action="?/import"
+				enctype="multipart/form-data"
+				use:enhance={() => {
+					importing = true;
+					return async ({ update }) => {
+						await update();
+						importing = false;
+					};
+				}}
+			>
+				<input type="file" name="pages" accept=".html,.htm,text/html" multiple required />
+				<button type="submit" class="na-btn" disabled={importing}>
+					{importing ? 'Import…' : 'Importer'}
+				</button>
+			</form>
+			{#if form?.imported}
+				<p class="done" role="status">
+					{plural(form.files, 'page importée', 'pages importées')} : {plural(
+						form.count,
+						'compétition',
+						'compétitions'
+					)}, dont {form.added}
+					{form.added > 1 ? 'nouvelles' : 'nouvelle'}.
+					{#if form.rejected.length}Fichiers ignorés : {form.rejected.join(', ')}.{/if}
+				</p>
+			{:else if form?.error}
+				<p class="ko-text" role="alert">{form.error}</p>
+			{/if}
+		</div>
+	</details>
 
 	<div class="tiles">
 		<div class="tile"><span>Compétitions suivies</span><strong>{tracked.length}</strong></div>
@@ -193,11 +211,7 @@
 		gap: 1.25rem;
 	}
 	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 1rem;
+		display: block;
 	}
 	h1 {
 		margin: 0 0 0.25rem;
@@ -211,43 +225,84 @@
 		max-width: 44rem;
 		color: var(--na-muted);
 	}
-	.head form {
+	.stale {
+		margin: 0;
+		padding: 0.75rem 1rem;
+		border: 1px solid #ecd3a6;
+		border-radius: 8px;
+		background: #fbefd9;
+		color: #8a5508;
+		font-size: 0.9375rem;
+		font-weight: 600;
+	}
+	.import summary {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 0.25rem;
+		align-items: center;
+		justify-content: space-between;
+		padding: 1rem 1.25rem;
+		list-style: none;
+		cursor: pointer;
+	}
+	.import summary::-webkit-details-marker {
+		display: none;
+	}
+	.import summary::after {
+		content: '';
+		float: none;
+		width: 0.5rem;
+		height: 0.5rem;
+		margin: 0 0.25rem 0.25rem 0;
+		border-right: 2px solid var(--na-muted);
+		border-bottom: 2px solid var(--na-muted);
+		background: none;
+		transform: rotate(45deg);
+	}
+	.import[open] summary::after {
+		margin: 0.25rem 0.25rem 0 0;
+		transform: rotate(-135deg);
+	}
+	.import h2 {
+		margin: 0;
+		font-family: var(--na-font-title);
+		font-size: 1.125rem;
+		font-weight: 600;
+		color: var(--na-ink);
+	}
+	.import-body {
+		padding: 0 1.25rem 1.25rem;
+		font-size: 0.9375rem;
+	}
+	.import ol {
+		margin: 0 0 1rem;
+		padding-left: 1.25rem;
+	}
+	.import li {
+		margin-bottom: 0.375rem;
+	}
+	.import form {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
 		margin: 0;
 	}
-	.head button {
+	.import input[type='file'] {
+		flex: 1 1 16rem;
 		width: auto;
 		margin: 0;
 	}
-	.head small {
-		font-size: 0.8125rem;
-		color: var(--na-muted);
-	}
-	.run {
+	.import button {
+		width: auto;
 		margin: 0;
-		padding: 0.75rem 1rem;
-		border: 1px solid var(--na-border);
-		border-radius: 8px;
-		background: #fff;
-		font-size: 0.9375rem;
 	}
-	.run.ko {
-		border-color: #e3b3a6;
-		background: #fbe9e4;
+	.done {
+		margin: 0.75rem 0 0;
+		color: #1f5e40;
+		font-weight: 600;
+	}
+	.ko-text {
+		margin: 0.75rem 0 0;
 		color: #8a2a12;
-	}
-	.run p {
-		margin: 0;
-	}
-	.run p + p {
-		margin-top: 0.375rem;
-	}
-	.hint {
-		font-size: 0.875rem;
-		opacity: 0.85;
 	}
 	.tiles {
 		display: grid;
