@@ -26,7 +26,13 @@ import { siteUrl } from '#lib/server/config.js';
 import { testProfile } from '#lib/server/announce.js';
 import { SubscribersStore } from '#lib/shared/subscribersStore.js';
 import { DEPARTMENTS } from '#lib/shared/departments.js';
-import { guessDepartment, readFftaAlerts } from '#lib/shared/fftaAlerts.js';
+import {
+	guessDepartment,
+	placesFromEvents,
+	readFftaAlerts,
+	readKnownPlaces,
+	rememberPlaces
+} from '#lib/shared/fftaAlerts.js';
 import {
 	ALERT_RUN_ID_RE,
 	alertRunExists,
@@ -89,11 +95,12 @@ function dayLabel(dates) {
 export const load = async () => {
 	// Accès réservé : vérifié par src/hooks.server.js (session admin).
 	const store = Bucket();
-	const [calendar, events, links, alerts] = await Promise.all([
+	const [calendar, events, links, alerts, known] = await Promise.all([
 		readFftaCalendar(store),
 		new EventsStore(store).get(),
 		readFftaLinks(store),
-		readFftaAlerts(store)
+		readFftaAlerts(store),
+		readKnownPlaces(store)
 	]);
 	// Liens manuels d'abord : identifiant ffta.fr → mandat CRNATA.
 	const manualById = new Map(Object.entries(links).map(([href, id]) => [id, href]));
@@ -128,7 +135,7 @@ export const load = async () => {
 					Boolean(i.dates) &&
 					i.dates.start >= today &&
 					ALERTABLE_CATEGORIES.includes(i.category),
-				depGuess: guessDepartment(i, events),
+				depGuess: guessDepartment(i, events, known),
 				day: dayLabel(i.dates) || i.dateText,
 				crnataHref,
 				manualLink: Boolean(manual),
@@ -343,7 +350,13 @@ export const actions = {
 				error: `Aucune compétition trouvée : ${rejected.join(', ') || 'pages vides'}. Enregistrez la page de la liste des compétitions ffta.fr.`
 			});
 		}
-		const { added } = await importFftaItems(Bucket(), items);
+		const store = Bucket();
+		const { added } = await importFftaItems(store, items);
+		// Villes des mandats CRNATA en ligne retenues : elles serviront encore une fois
+		// ces mandats retirés de CRNATA.
+		await rememberPlaces(store, placesFromEvents(await new EventsStore(store).get())).catch((e) =>
+			console.error('Départements non retenus :', e)
+		);
 		return { imported: true, count: items.length, added, files: files.length, rejected };
 	}
 };

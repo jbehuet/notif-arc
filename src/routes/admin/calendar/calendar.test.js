@@ -30,6 +30,16 @@ describe('Admin > Calendrier FFTA (import)', () => {
 		expect(state.store.read(FFTA_KEY).items).toHaveLength(11);
 		expect(fetch).not.toHaveBeenCalled();
 	});
+	it('l’import retient les villes des mandats CRNATA en ligne', async () => {
+		state.store.data.set(
+			'nouvelle_aquitaine_events.json',
+			JSON.stringify({
+				tir18m: [{ href: 'c1', title: 'Montpon Ménestrol (24)', date: '- 01/02/2027' }]
+			})
+		);
+		await upload([['p1.html', fixture('ffta-page1.html')]]);
+		expect(state.store.read('ffta/places.json').places).toEqual({ 'MONTPON MENESTROL': '24' });
+	});
 
 	it('ignore un fichier qui n’est pas la liste, refuse un import sans compétition', async () => {
 		const res = await upload([
