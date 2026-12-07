@@ -32,8 +32,20 @@ describe('tâche planifiée check-ffta (mode fantôme)', () => {
 		vi.spyOn(console, 'log').mockImplementation(() => {});
 	});
 
+	// Pauses entre les requêtes : temps simulé.
+	const run = async () => {
+		vi.useFakeTimers();
+		try {
+			const done = handler();
+			await vi.runAllTimersAsync();
+			return await done;
+		} finally {
+			vi.useRealTimers();
+		}
+	};
+
 	it('enregistre le calendrier, sans rien envoyer ni toucher aux abonnés', async () => {
-		const res = await handler();
+		const res = await run();
 		expect(res.statusCode).toBe(200);
 		const saved = state.store.read(FFTA_KEY);
 		expect(saved.ok).toBe(true);
@@ -47,19 +59,32 @@ describe('tâche planifiée check-ffta (mode fantôme)', () => {
 	});
 
 	it('garde le calendrier précédent si ffta.fr refuse toutes les lectures', async () => {
-		await handler();
+		await run();
 		state.fail = true;
-		await handler();
+		await run();
 		const saved = state.store.read(FFTA_KEY);
 		expect(saved.ok).toBe(false);
 		expect(Object.values(saved.errors)[0]).toBe('ffta.fr a répondu 403');
 		expect(saved.items).toHaveLength(5);
 	});
 
-	it('remplace le calendrier après une lecture partielle', async () => {
+	it('lecture partielle : remplace les départements lus, garde les autres', async () => {
 		const store = createMemoryStore({});
-		await saveFftaCalendar(store, { items: [{ id: '1' }], errors: {}, pages: 1 }, 1);
-		await saveFftaCalendar(store, { items: [], errors: { 33: 'x' }, pages: 11 }, 2);
-		expect(store.read(FFTA_KEY)).toMatchObject({ ok: false, items: [], lastSuccessAt: 2 });
+		const item = (id, dep) => ({ id, dep, dates: { start: `2027-01-0${id}` } });
+		await saveFftaCalendar(
+			store,
+			{ items: [item('1', '33'), item('2', '16')], errors: {}, pages: 2, read: ['33', '16'] },
+			1
+		);
+		await saveFftaCalendar(
+			store,
+			{ items: [item('3', '16')], errors: { 33: 'ffta.fr a répondu 403' }, pages: 1, read: ['16'] },
+			2
+		);
+		const saved = store.read(FFTA_KEY);
+		expect(saved.items.map((i) => i.id)).toEqual(['1', '3']);
+		expect(saved.departments['16']).toEqual({ readAt: 2 });
+		expect(saved.departments['33']).toMatchObject({ readAt: 1, failedAt: 2 });
+		expect(saved).toMatchObject({ ok: false, lastSuccessAt: 2 });
 	});
 });

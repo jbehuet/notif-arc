@@ -1,8 +1,13 @@
 import { Bucket } from '#lib/utils/bucket.js';
 import { EventsStore } from '#lib/shared/eventsStore.js';
 import { CATEGORIES } from '#lib/shared/categories.js';
-import { fetchFftaCalendar, findCrnataMandate, mandateStatus } from '#lib/shared/fftaCalendar.js';
-import { readFftaCalendar, saveFftaCalendar } from '#lib/shared/fftaStore.js';
+import {
+	FFTA_DEPARTMENTS,
+	fetchFftaCalendar,
+	findCrnataMandate,
+	mandateStatus
+} from '#lib/shared/fftaCalendar.js';
+import { readFftaCalendar, readingOrder, saveFftaCalendar } from '#lib/shared/fftaStore.js';
 import { shortDateTime } from '#lib/server/format.js';
 
 const MONTHS = [
@@ -61,10 +66,13 @@ export const load = async () => {
 };
 
 export const actions = {
-	// Lecture immédiate de ffta.fr (limitée à 8 s, sous la limite des fonctions Netlify).
+	// Lecture immédiate de ffta.fr, limitée à 8 s (fonctions Netlify) : les départements
+	// lus depuis le plus longtemps d'abord ; les autres gardent leur lecture précédente.
 	refresh: async () => {
-		const result = await fetchFftaCalendar({ deadline: Date.now() + 8000, concurrency: 6 });
-		await saveFftaCalendar(Bucket(), result);
-		return { refreshed: true, errors: result.errors, count: result.items.length };
+		const store = Bucket();
+		const order = readingOrder(await readFftaCalendar(store), Object.values(FFTA_DEPARTMENTS));
+		const result = await fetchFftaCalendar({ deadline: Date.now() + 8000, order });
+		await saveFftaCalendar(store, result);
+		return { refreshed: true, read: result.read.length, count: result.items.length };
 	}
 };

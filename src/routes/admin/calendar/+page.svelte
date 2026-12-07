@@ -30,6 +30,15 @@
 	);
 	const count = (s) => tracked.filter((i) => i.status === s).length;
 	const errorDeps = $derived(Object.keys(data.errors));
+	// Départements en erreur, regroupés par message.
+	const errorGroups = $derived(
+		Object.entries(
+			Object.entries(data.errors).reduce((acc, [dep, message]) => {
+				(acc[message] ??= []).push(dep);
+				return acc;
+			}, /** @type {Record<string, string[]>} */ ({}))
+		)
+	);
 	const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 </script>
 
@@ -63,29 +72,33 @@
 		</form>
 	</div>
 
-	<p class="run" class:ko={errorDeps.length > 0} role="status">
+	<div class="run" class:ko={errorDeps.length > 0} role="status">
 		{#if !data.fetchedAt}
-			Pas encore de lecture : elle a lieu chaque matin, ou avec « Actualiser maintenant ».
-		{:else if errorDeps.length === 0}
-			Dernière lecture : <strong>{data.fetchedAt}</strong>, {plural(
-				data.items.length,
-				'compétition',
-				'compétitions'
-			)} à venir.
+			<p>Pas encore de lecture : elle a lieu chaque matin, ou avec « Actualiser maintenant ».</p>
 		{:else}
-			Dernière lecture : <strong>{data.fetchedAt}</strong>, en erreur pour
-			{plural(errorDeps.length, 'département', 'départements')} ({errorDeps.join(', ')}) :
-			{Object.values(data.errors)[0]}.
-			{#if data.lastSuccessAt && data.lastSuccessAt !== data.fetchedAt}
-				Calendrier affiché : lecture du {data.lastSuccessAt}.
+			<p>
+				Dernière lecture : <strong>{data.fetchedAt}</strong>,
+				{12 - errorDeps.length} départements sur 12 lus, {plural(
+					data.items.length,
+					'compétition',
+					'compétitions'
+				)} à venir.
+			</p>
+			{#each errorGroups as [message, deps] (message)}
+				<p>Non {deps.length > 1 ? 'lus' : 'lu'} : {deps.join(', ')} ({message}).</p>
+			{/each}
+			{#if errorDeps.length}
+				<p class="hint">
+					Leur lecture précédente reste affichée ; « Actualiser maintenant » les relit en priorité.
+				</p>
 			{/if}
 		{/if}
 		{#if form?.refreshed}
-			<span class="done"
-				>Actualisé : {plural(form.count, 'compétition lue', 'compétitions lues')}.</span
-			>
+			<p class="done">
+				Actualisé : {plural(form.read, 'département lu', 'départements lus')}.
+			</p>
 		{/if}
-	</p>
+	</div>
 
 	<div class="tiles">
 		<div class="tile"><span>Compétitions suivies</span><strong>{tracked.length}</strong></div>
@@ -229,8 +242,17 @@
 		background: #fbe9e4;
 		color: #8a2a12;
 	}
+	.run p {
+		margin: 0;
+	}
+	.run p + p {
+		margin-top: 0.375rem;
+	}
+	.hint {
+		font-size: 0.875rem;
+		opacity: 0.85;
+	}
 	.done {
-		margin-left: 0.5rem;
 		color: #1f5e40;
 		font-weight: 600;
 	}
