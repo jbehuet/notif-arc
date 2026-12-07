@@ -11,13 +11,14 @@
 	const categories = CATEGORIES.filter((c) => !c.disabled);
 	// Filtre « Synchronisation » : état du lien entre ffta.fr et CRNATA.
 	const STATUS = {
-		crnata: 'Liée à un mandat CRNATA',
-		ffta: 'Mandat ffta.fr absent de CRNATA',
+		crnata: 'Liées',
+		ffta: 'Mandats absents de CRNATA',
 		waiting: 'Sans mandat',
 		cancelled: 'Annulées'
 	};
 
 	let discipline = $state('suivies');
+	let onlyOpen = $state(true);
 	let status = $state('all');
 
 	const tracked = $derived(data.items.filter((i) => i.category));
@@ -33,6 +34,16 @@
 		)
 	);
 	const count = (s) => tracked.filter((i) => i.status === s).length;
+	// Compteurs cliquables : filtrent la liste et y descendent.
+	function show(s) {
+		status = s;
+		discipline = 'suivies';
+		document.getElementById('liste')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+	function showOnly() {
+		onlyOpen = true;
+		document.getElementById('absentes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
 	const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 </script>
 
@@ -111,28 +122,88 @@
 	</details>
 
 	<div class="tiles">
-		<div class="tile"><span>Compétitions</span><strong>{tracked.length}</strong></div>
-		<div class="tile">
-			<span title="Mandat CRNATA retrouvé"><span class="dot crnata"></span>Liées</span><strong
-				>{count('crnata')}</strong
+		<button type="button" class="tile" class:on={status === 'all'} onclick={() => show('all')}>
+			<span>Compétitions</span><strong>{tracked.length}</strong>
+		</button>
+		<button
+			type="button"
+			class="tile"
+			class:on={status === 'crnata'}
+			title="Mandat CRNATA retrouvé"
+			onclick={() => show('crnata')}
+		>
+			<span><span class="dot crnata"></span>Liées</span><strong>{count('crnata')}</strong>
+		</button>
+		<button
+			type="button"
+			class="tile"
+			class:warn={count('ffta') > 0}
+			class:on={status === 'ffta'}
+			title="Mandat publié sur ffta.fr, absent de CRNATA"
+			onclick={() => show('ffta')}
+		>
+			<span><span class="dot ffta"></span>Mandats absents</span><strong>{count('ffta')}</strong>
+		</button>
+		<button
+			type="button"
+			class="tile"
+			class:warn={data.crnataOnly.length > 0}
+			title="Mandat CRNATA sans compétition ffta.fr correspondante"
+			onclick={showOnly}
+		>
+			<span><span class="dot only"></span>Comp. absentes</span><strong
+				>{data.crnataOnly.length}</strong
 			>
-		</div>
-		<div class="tile" class:warn={count('ffta') > 0}>
-			<span title="Mandat publié sur ffta.fr, absent de CRNATA"
-				><span class="dot ffta"></span>Mandats absents</span
-			><strong>{count('ffta')}</strong>
-		</div>
-		<div class="tile" class:warn={data.crnataOnly.length > 0}>
-			<span title="Mandat CRNATA sans compétition ffta.fr correspondante"
-				><span class="dot only"></span>Comp. absentes</span
-			><strong>{data.crnataOnly.length}</strong>
-		</div>
-		<div class="tile">
+		</button>
+		<button
+			type="button"
+			class="tile"
+			class:on={status === 'waiting'}
+			onclick={() => show('waiting')}
+		>
 			<span><span class="dot waiting"></span>Sans mandat</span><strong>{count('waiting')}</strong>
-		</div>
+		</button>
 	</div>
 
-	<section class="box">
+	{#if data.crnataOnly.length}
+		<details class="box only" id="absentes" bind:open={onlyOpen}>
+			<summary>
+				<h2 class="box-title">Mandats CRNATA absents de ffta.fr ({data.crnataOnly.length})</h2>
+			</summary>
+			<p class="box-sub">
+				Mandats CRNATA sans compétition ffta.fr retrouvée. Si c’est la même compétition (lieu ou
+				date écrits différemment), choisissez-la et cliquez sur « Lier ».
+			</p>
+			<ul class="only-list">
+				{#each data.crnataOnly as e (e.href)}
+					<li>
+						<span class="nowrap">{e.day}</span>
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
+						<a href={e.href} target="_blank" rel="external noopener">{e.place}</a>
+						<span class="muted">
+							{#if e.color}<span class="cat-dot" style="background: {e.color}"
+								></span>{/if}{e.categoryLabel}
+						</span>
+						{#if e.candidates.length}
+							<form method="POST" action="?/link" class="link-form" use:enhance>
+								<input type="hidden" name="href" value={e.href} />
+								<select name="id" aria-label="Compétition ffta.fr correspondante">
+									{#each e.candidates as c (c.id)}
+										<option value={c.id}>{c.label}</option>
+									{/each}
+								</select>
+								<button type="submit" class="na-btn-secondary">Lier</button>
+							</form>
+						{:else}
+							<span class="muted">Aucune compétition proche</span>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</details>
+	{/if}
+
+	<section class="box" id="liste">
 		<div class="filters">
 			<label>
 				Discipline
@@ -230,42 +301,6 @@
 			mandat est sur ffta.fr mais pas encore sur crnata.fr, ou le lieu est écrit différemment.
 		</p>
 	</section>
-
-	{#if data.crnataOnly.length}
-		<section class="box">
-			<h2 class="box-title">Mandats CRNATA absents de ffta.fr</h2>
-			<p class="box-sub">
-				Mandats CRNATA sans compétition ffta.fr retrouvée. Si c’est la même compétition (lieu ou
-				date écrits différemment), choisissez-la et cliquez sur « Lier ».
-			</p>
-			<ul class="only-list">
-				{#each data.crnataOnly as e (e.href)}
-					<li>
-						<span class="nowrap">{e.day}</span>
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
-						<a href={e.href} target="_blank" rel="external noopener">{e.place}</a>
-						<span class="muted">
-							{#if e.color}<span class="cat-dot" style="background: {e.color}"
-								></span>{/if}{e.categoryLabel}
-						</span>
-						{#if e.candidates.length}
-							<form method="POST" action="?/link" class="link-form" use:enhance>
-								<input type="hidden" name="href" value={e.href} />
-								<select name="id" aria-label="Compétition ffta.fr correspondante">
-									{#each e.candidates as c (c.id)}
-										<option value={c.id}>{c.label}</option>
-									{/each}
-								</select>
-								<button type="submit" class="na-btn-secondary">Lier</button>
-							</form>
-						{:else}
-							<span class="muted">Aucune compétition proche</span>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
 </div>
 
 <style>
@@ -283,6 +318,7 @@
 	}
 	.open-ffta {
 		margin-left: auto;
+		white-space: nowrap;
 		align-self: center;
 		font-size: 0.875rem;
 		font-weight: 600;
@@ -382,6 +418,50 @@
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 		gap: 0.75rem;
+	}
+	button.tile {
+		width: auto;
+		margin: 0;
+		text-align: left;
+		font-weight: 400;
+		cursor: pointer;
+	}
+	button.tile:hover {
+		border-color: var(--na-border-strong);
+	}
+	.tile.on {
+		border-color: var(--na-primary);
+		box-shadow: inset 0 0 0 1px var(--na-primary);
+	}
+	#liste,
+	#absentes {
+		scroll-margin-top: 1rem;
+	}
+	.only summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		list-style: none;
+		cursor: pointer;
+		padding-bottom: 0.75rem;
+	}
+	.only summary::-webkit-details-marker {
+		display: none;
+	}
+	.only summary::after {
+		content: '';
+		float: none;
+		width: 0.5rem;
+		height: 0.5rem;
+		margin: 0.75rem 1.5rem 0 0;
+		border-right: 2px solid var(--na-muted);
+		border-bottom: 2px solid var(--na-muted);
+		background: none;
+		transform: rotate(45deg);
+	}
+	.only[open] summary::after {
+		margin-top: 1.1rem;
+		transform: rotate(-135deg);
 	}
 	.tile {
 		display: flex;
@@ -518,6 +598,7 @@
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 0.75rem 1.25rem;
 		padding: 1rem 1.25rem;
 		border-bottom: 1px solid var(--na-border);
