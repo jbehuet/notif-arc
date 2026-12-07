@@ -9,6 +9,14 @@
 	let { s, threshold, statusLabel, actions = [], busy = false, onclose } = $props();
 
 	const plural = (n, one, many) => (n > 1 ? many : one);
+	// Sous la jauge : alertes reçues depuis le dernier clic (compteur d'inactivité).
+	const sinceClickNote = $derived(
+		s.received === 0
+			? 'Aucune alerte reçue'
+			: s.clicks
+				? `${s.alertsSinceClick} ${plural(s.alertsSinceClick, 'alerte ignorée', 'alertes ignorées')} depuis le dernier clic`
+				: `${s.received} ${plural(s.received, 'alerte ignorée', 'alertes ignorées')}, aucun clic`
+	);
 	const cat = (slug) => CATEGORIES.find((c) => c.slug === slug);
 
 	let panel;
@@ -54,15 +62,11 @@
 							>{plural(s.alertsClicked, 'alerte cliquée', 'alertes cliquées')}</span
 						>
 					</div>
-					<div class="kpi">
-						<strong>{s.alertsSinceClick}</strong><span
-							>{plural(s.alertsSinceClick, 'alerte sans clic', 'alertes sans clic')}</span
-						>
-					</div>
 				</div>
 				<div class="gauge">
 					<EngagementGauge value={s.alertsSinceClick} {threshold} size="lg" />
 				</div>
+				<p class="note">{sinceClickNote} (inactif à {threshold})</p>
 			</section>
 		{/if}
 
@@ -200,7 +204,7 @@
 	}
 	.kpis {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.5rem;
 	}
 	.kpi {
