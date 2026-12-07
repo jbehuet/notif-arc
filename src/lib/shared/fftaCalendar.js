@@ -203,10 +203,16 @@ export function mandateStatus(item, crnataHref) {
 	return 'waiting';
 }
 
+const RETRY_STATUS = new Set([403, 429, 503]);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
 /**
- * Lit le calendrier ffta.fr de la ligue : un département à la fois, page après page.
- * Une erreur sur un département n'empêche pas les autres.
- * @returns {Promise<{ items: Array<any>, errors: Record<string, string>, pages: number }>}
+ * Lit le calendrier ffta.fr de la ligue : un département après l'autre, avec une pause
+ * entre deux requêtes (ffta.fr refuse les rafales : réponses 403), et un nouvel essai
+ * en cas de refus. Une erreur sur un département n'empêche pas les autres ; les
+ * départements non lus avant `deadline` sont signalés comme tels.
+ * @param {{ order?: string[] }} options `order` : départements (numéros) à lire en premier
+ * @returns {Promise<{ items: Array<any>, errors: Record<string, string>, pages: number, read: string[] }>}
  */
 export async function fetchFftaCalendar({
 	fetchImpl = fetch,
@@ -215,52 +221,66 @@ export async function fetchFftaCalendar({
 	deadline = null,
 	timeoutMs = 15_000,
 	maxPages = 10,
-	concurrency = 3,
+	pauseMs = 800,
+	retryMs = 2500,
+	sleep = wait,
+	order = [],
 	userAgent = 'NotifArc (+https://www.notif-arc.fr)'
 } = {}) {
 	const start = toIso(now);
 	const end = toIso(now + days * 86_400_000);
 	const byId = new Map();
 	const errors = {};
+	const read = [];
 	let pages = 0;
-	const readDepartment = async ([fftaDep, dep]) => {
+	let first = true;
+
+	const left = () => (deadline ? Math.min(timeoutMs, deadline - Date.now()) : timeoutMs);
+	const get = async (url) => {
+		for (let attempt = 0; ; attempt++) {
+			if (!first) await sleep(attempt ? retryMs : pauseMs);
+			first = false;
+			if (left() <= 0) throw new Error('temps écoulé');
+			let res;
+			try {
+				res = await fetchImpl(url, {
+					headers: { 'User-Agent': userAgent, Accept: 'text/html' },
+					signal: AbortSignal.timeout(left())
+				});
+			} catch (e) {
+				throw new Error(
+					e?.name === 'TimeoutError' || e?.name === 'AbortError'
+						? 'ffta.fr ne répond pas'
+						: `ffta.fr injoignable (${e?.message ?? e})`,
+					{ cause: e }
+				);
+			}
+			if (res.ok) return res.text();
+			if (attempt === 0 && RETRY_STATUS.has(res.status)) continue;
+			throw new Error(`ffta.fr a répondu ${res.status}`);
+		}
+	};
+
+	const entries = Object.entries(FFTA_DEPARTMENTS);
+	const rank = (dep) => (order.includes(dep) ? order.indexOf(dep) : order.length);
+	entries.sort((a, b) => rank(a[1]) - rank(b[1]));
+	for (const [fftaDep, dep] of entries) {
 		try {
+			const found = [];
 			for (let page = 0; page < maxPages; page++) {
-				const left = deadline ? Math.min(timeoutMs, deadline - Date.now()) : timeoutMs;
-				if (left <= 0) throw new Error('délai dépassé');
-				let res;
-				try {
-					res = await fetchImpl(fftaUrl({ dep: fftaDep, start, end, page }), {
-						headers: { 'User-Agent': userAgent, Accept: 'text/html' },
-						signal: AbortSignal.timeout(left)
-					});
-				} catch (e) {
-					throw new Error(
-						e?.name === 'TimeoutError' || e?.name === 'AbortError'
-							? 'ffta.fr ne répond pas'
-							: `ffta.fr injoignable (${e?.message ?? e})`,
-						{ cause: e }
-					);
-				}
-				if (!res.ok) throw new Error(`ffta.fr a répondu ${res.status}`);
-				const parsed = parseFftaPage(await res.text());
+				const parsed = parseFftaPage(await get(fftaUrl({ dep: fftaDep, start, end, page })));
 				pages++;
-				for (const item of parsed.items) byId.set(item.id, { ...item, dep });
+				found.push(...parsed.items);
 				if (!parsed.hasNext) break;
 			}
+			for (const item of found) byId.set(item.id, { ...item, dep });
+			read.push(dep);
 		} catch (e) {
 			errors[dep] = String(e?.message ?? e).slice(0, 200);
 		}
-	};
-	// Quelques départements à la fois : rapide sans surcharger ffta.fr.
-	const queue = Object.entries(FFTA_DEPARTMENTS);
-	await Promise.all(
-		Array.from({ length: concurrency }, async () => {
-			while (queue.length) await readDepartment(queue.shift());
-		})
-	);
+	}
 	const items = [...byId.values()].sort(
 		(a, b) => (a.dates?.start ?? '9').localeCompare(b.dates?.start ?? '9') || a.id - b.id
 	);
-	return { items, errors, pages };
+	return { items, errors, pages, read };
 }

@@ -122,7 +122,12 @@ describe('fetchFftaCalendar', () => {
 			return new Response('<div class="view-competitions"></div>');
 		};
 		const now = Date.UTC(2026, 11, 7);
-		const { items, errors, pages } = await fetchFftaCalendar({ fetchImpl, now });
+		const { items, errors, pages, read } = await fetchFftaCalendar({
+			fetchImpl,
+			now,
+			sleep: async () => {}
+		});
+		expect(read).toHaveLength(11);
 		expect(errors).toEqual({ 33: 'ffta.fr a répondu 503' });
 		expect(items).toHaveLength(11);
 		expect(items.every((i) => i.dep === '16')).toBe(true);
@@ -130,6 +135,41 @@ describe('fetchFftaCalendar', () => {
 		expect(pages).toBe(1 + 1 + (Object.keys(FFTA_DEPARTMENTS).length - 2));
 		expect(urls[0]).toContain('start=2026-12-07');
 		expect(urls[0]).toContain('end=2027-12-07');
+	});
+
+	it('réessaie une fois après un refus, lit d’abord les départements demandés', async () => {
+		const calls = [];
+		const pauses = [];
+		const fetchImpl = async (url) => {
+			const dep = new URL(url).searchParams.get('dep[]');
+			calls.push(dep);
+			// Premier appel refusé (rafale), le suivant accepté.
+			if (calls.length === 1) return new Response('', { status: 403 });
+			return new Response('<div class="view-competitions"></div>');
+		};
+		const { errors, read } = await fetchFftaCalendar({
+			fetchImpl,
+			order: ['87', '33'],
+			sleep: async (ms) => pauses.push(ms)
+		});
+		expect(errors).toEqual({});
+		expect(read.slice(0, 2)).toEqual(['87', '33']);
+		expect(calls.slice(0, 3)).toEqual(['88', '88', '34']);
+		expect(pauses.slice(0, 2)).toEqual([2500, 800]);
+	});
+
+	it('s’arrête à l’heure limite et signale les départements non lus', async () => {
+		const fetchImpl = async () => new Response('<div class="view-competitions"></div>');
+		let t = 0;
+		const { errors, read } = await fetchFftaCalendar({
+			fetchImpl,
+			deadline: Date.now() + 1000,
+			sleep: async () => {
+				if (++t === 3) await new Promise((r) => setTimeout(r, 1100));
+			}
+		});
+		expect(read).toHaveLength(3);
+		expect(Object.values(errors)).toEqual(Array(9).fill('temps écoulé'));
 	});
 
 	it('construit l’adresse de la liste', () => {

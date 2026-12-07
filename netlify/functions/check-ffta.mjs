@@ -1,8 +1,12 @@
 // Netlify Scheduled Function — calendrier prévisionnel FFTA (mode fantôme : lecture seule
 // de ffta.fr, résultat visible dans Admin > Calendrier FFTA, aucun email).
 import { getStore } from '@netlify/blobs';
-import { fetchFftaCalendar } from '../../src/lib/shared/fftaCalendar.js';
-import { saveFftaCalendar } from '../../src/lib/shared/fftaStore.js';
+import { FFTA_DEPARTMENTS, fetchFftaCalendar } from '../../src/lib/shared/fftaCalendar.js';
+import {
+	readFftaCalendar,
+	readingOrder,
+	saveFftaCalendar
+} from '../../src/lib/shared/fftaStore.js';
 import { resolveRuntimeConfig } from '../../src/lib/shared/runtimeConfig.js';
 
 const runtime = resolveRuntimeConfig({
@@ -17,10 +21,13 @@ export async function handler() {
 		siteID: process.env.NETLIFY_SITE_ID,
 		token: process.env.NETLIFY_AUTH_TOKEN
 	});
-	// Les fonctions planifiées sont coupées à 30 s.
+	// Les fonctions planifiées sont coupées à 30 s ; départements lus depuis le plus
+	// longtemps d'abord.
+	const previous = await readFftaCalendar(store);
 	const result = await fetchFftaCalendar({
 		fetchImpl: (...args) => fetch(...args),
-		deadline: Date.now() + 25_000
+		deadline: Date.now() + 25_000,
+		order: readingOrder(previous, Object.values(FFTA_DEPARTMENTS))
 	});
 	const saved = await saveFftaCalendar(store, result);
 	console.log(
