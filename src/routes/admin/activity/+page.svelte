@@ -88,17 +88,18 @@
 				<h3>Taux de clic par alerte</h3>
 				<p class="sub">
 					{data.rate === null
-						? 'Clics sur les mandats pour 100 emails d’alerte envoyés, par mois.'
-						: `Depuis ${data.statsSince} : ${plural(data.rateClicks, 'clic', 'clics')} pour ${plural(data.rateAlerts, 'email', 'emails')} d’alerte, soit ${data.rate} clics pour 100 emails.`}
+						? 'Clics sur les mandats ÷ alertes envoyées, par mois.'
+						: `${data.rate} % depuis ${data.statsSince} (${plural(data.rateClicks, 'clic', 'clics')}, ${plural(data.rateAlerts, 'alerte', 'alertes')}).`}
 				</p>
 				{#if data.rate === null}
 					<p class="empty">Pas encore d’alerte comptée sur la période.</p>
 				{:else}
 					<BarChart
 						items={data.rateByMonth}
-						title="Clics pour 100 alertes, par mois"
-						unit="clics pour 100 alertes"
-						unitOne="clic pour 100 alertes"
+						title="Taux de clic par mois"
+						unit="%"
+						unitOne="%"
+						axisSuffix=" %"
 					/>
 				{/if}
 				<h4>Par discipline</h4>
@@ -112,17 +113,12 @@
 							{#if c.rate === null}
 								<small class="none">aucune alerte</small>
 							{:else}
-								<strong>{c.rate}</strong>
+								<strong>{c.rate} %</strong>
 							{/if}
 						</li>
 					{/each}
 				</ul>
-				<p class="note">
-					Pour 100 emails d’alerte envoyés dans la discipline, nombre de clics sur un mandat.
-					Exemple : 12 = environ 1 email sur 8 ouvert jusqu’au mandat. Un abonné peut cliquer
-					plusieurs fois sur une même alerte, et un email couvrant deux disciplines compte pour
-					chacune.
-				</p>
+				<p class="note">Clics sur les mandats ÷ alertes envoyées.</p>
 			</section>
 
 			<section class="box">

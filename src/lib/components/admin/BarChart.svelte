@@ -2,9 +2,9 @@
 	/**
 	 * Histogramme simple, une seule série. Survol : valeur de la barre ; tableau masqué
 	 * pour les lecteurs d'écran.
-	 * @type {{ items: { label: string, count: number, detail?: string }[], title: string, unit: string, unitOne?: string }}
+	 * @type {{ items: { label: string, count: number, detail?: string }[], title: string, unit: string, unitOne?: string, axisSuffix?: string }}
 	 */
-	let { items, title, unit, unitOne = unit } = $props();
+	let { items, title, unit, unitOne = unit, axisSuffix = '' } = $props();
 
 	const W = 640;
 	const H = 220;
@@ -31,7 +31,7 @@
 		<svg viewBox="0 0 {W} {H}" role="img" aria-label={title}>
 			{#each ticks as t (t)}
 				<line class="grid" x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} />
-				<text class="tick" x={PAD.left - 8} y={y(t) + 4} text-anchor="end">{t}</text>
+				<text class="tick" x={PAD.left - 8} y={y(t) + 4} text-anchor="end">{t}{axisSuffix}</text>
 			{/each}
 			{#each items as item, i (item.label)}
 				{@const x = PAD.left + i * slot + (slot - barW) / 2}
