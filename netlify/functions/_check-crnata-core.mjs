@@ -1,5 +1,4 @@
 // Netlify Scheduled Function — NotifArc / CRNATA 18m
-import fetch from 'node-fetch';
 import { getStore } from '@netlify/blobs';
 import { CATEGORIES, CRNATA_URLS } from '../../src/lib/shared/categories.js';
 import { alertEmail, monitorEmail } from '../../src/lib/shared/emailTemplates.js';
@@ -26,7 +25,8 @@ const runtime = resolveRuntimeConfig({
 const mailer = createMailer({
 	apiKey: process.env.RESEND_API_KEY,
 	mode: runtime.emailMode,
-	fetchImpl: fetch
+	// fetch natif de Node, lu à chaque appel (remplaçable dans les tests).
+	fetchImpl: (...args) => fetch(...args)
 });
 
 // Les tâches planifiées ne tournent qu'en production : liens vers le site de production.
@@ -38,7 +38,8 @@ function nowFR() {
 
 const PENDING_KEY = 'pending_alerts.json'; // mandats mis de côté pendant une pause
 
-const scrapeEvents = async (url) => (await scrapePaginated(url, { fetchImpl: fetch })).events;
+const scrapeEvents = async (url) =>
+	(await scrapePaginated(url, { fetchImpl: (...args) => fetch(...args) })).events;
 
 const categoryLabel = (slug) =>
 	slug === '_run' ? 'Tâche complète' : (CATEGORIES.find((c) => c.slug === slug)?.label ?? slug);
