@@ -41,3 +41,23 @@ export function fftaStaleDays(calendar, now = Date.now()) {
 	const days = Math.floor((now - at) / DAY);
 	return days >= FFTA_STALE_DAYS ? days : null;
 }
+
+// Rapprochements manuels mandat CRNATA ↔ compétition ffta.fr, quand le rapprochement
+// automatique échoue (lieu mal orthographié, date ou discipline différentes).
+export const FFTA_LINKS_KEY = 'ffta/links.json';
+
+/** @returns {Promise<Record<string, string>>} lien du mandat CRNATA → identifiant ffta.fr */
+export async function readFftaLinks(store) {
+	return (await store.get(FFTA_LINKS_KEY, { type: 'json' }))?.links ?? {};
+}
+
+/** Lie un mandat CRNATA à une compétition ffta.fr (id null : supprime le lien). */
+export async function setFftaLink(store, href, id) {
+	const links = await readFftaLinks(store);
+	// Une compétition ffta.fr n'est liée qu'à un seul mandat.
+	for (const [h, v] of Object.entries(links)) if (v === id) delete links[h];
+	if (id) links[href] = id;
+	else delete links[href];
+	await store.set(FFTA_LINKS_KEY, JSON.stringify({ links }));
+	return links;
+}
