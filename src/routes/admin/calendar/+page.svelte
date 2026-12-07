@@ -67,12 +67,17 @@
 	function clearPick() {
 		picked = [];
 		showMail = false;
+		drawerOpen = false;
 	}
+	// Tiroir à droite (plein écran sur mobile), ouvert par le bouton « Alerter ».
+	let drawerOpen = $state(false);
 </script>
 
 <svelte:head>
 	<title>Calendrier FFTA - Admin NotifArc</title>
 </svelte:head>
+
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (drawerOpen = false)} />
 
 <div class="page">
 	<div class="head">
@@ -256,16 +261,27 @@
 			<table>
 				<thead>
 					<tr>
+						<th scope="col" class="sel"><span class="visually-hidden">Sélection</span></th>
 						<th scope="col">Dates</th>
 						<th scope="col">Compétition</th>
 						<th scope="col" class="hide-sm">Discipline</th>
 						<th scope="col">CRNATA</th>
-						<th scope="col">Mandat ffta.fr</th>
+						<th scope="col" class="hide-sm">Mandat ffta.fr</th>
 					</tr>
 				</thead>
 				<tbody>
 					{#each rows as i (i.id)}
 						<tr class:cancelled={i.status === 'cancelled'}>
+							<td class="sel">
+								{#if i.alertable}
+									<input
+										type="checkbox"
+										aria-label="Sélectionner {i.place || i.name} pour une alerte"
+										checked={picked.includes(i.id)}
+										onchange={(e) => togglePick(i, e.currentTarget.checked)}
+									/>
+								{/if}
+							</td>
 							<td class="nowrap">{i.day}</td>
 							<td class="what">
 								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers ffta.fr -->
@@ -273,6 +289,12 @@
 									>{i.place || i.name}{i.dep ? ` (${i.dep})` : ''}</a
 								>
 								<small>{i.name}</small>
+								{#if i.mandateUrl}
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- PDF sur ffta.fr -->
+									<a class="show-sm pdf" href={i.mandateUrl} target="_blank" rel="external noopener"
+										>Mandat PDF</a
+									>
+								{/if}
 							</td>
 							<td class="hide-sm">
 								{#if i.color}<span class="cat-dot" style="background: {i.color}"
@@ -305,21 +327,11 @@
 									>
 								{:else if i.mandateUrl}
 									<span class="badge ffta">Absent</span>
-									{#if i.alertable}
-										<label class="pick">
-											<input
-												type="checkbox"
-												checked={picked.includes(i.id)}
-												onchange={(e) => togglePick(i, e.currentTarget.checked)}
-											/>
-											Alerter
-										</label>
-									{/if}
 								{:else}
 									<span class="none">-</span>
 								{/if}
 							</td>
-							<td>
+							<td class="hide-sm">
 								{#if i.mandateUrl}
 									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- PDF sur ffta.fr -->
 									<a href={i.mandateUrl} target="_blank" rel="external noopener">PDF</a>
@@ -345,9 +357,20 @@
 		<p class="ok" role="status">{form.alertMessage}</p>
 	{/if}
 
-	{#if pickedItems.length}
+	{#if pickedItems.length && !drawerOpen}
+		<button type="button" class="fab" onclick={() => (drawerOpen = true)}
+			>Alerter ({pickedItems.length})</button
+		>
+	{/if}
+
+	{#if pickedItems.length && drawerOpen}
+		<button type="button" class="backdrop" aria-label="Fermer" onclick={() => (drawerOpen = false)}
+		></button>
 		<form
-			class="alert-bar"
+			class="drawer"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="alert-title"
 			method="POST"
 			action="?/alertPreview"
 			use:enhance={({ action }) => {
@@ -364,8 +387,10 @@
 		>
 			<input type="hidden" name="runId" value={data.alertFormId} />
 			<div class="alert-head">
-				<h2>Alerter les abonnés ({pickedItems.length})</h2>
-				<button type="button" class="linkish" onclick={clearPick}>Annuler</button>
+				<h2 id="alert-title">Alerter les abonnés ({pickedItems.length})</h2>
+				<button type="button" class="close" aria-label="Fermer" onclick={() => (drawerOpen = false)}
+					>×</button
+				>
 			</div>
 			<ul class="picked">
 				{#each pickedItems as i (i.id)}
@@ -847,7 +872,43 @@
 			max-width: none;
 		}
 	}
+	.show-sm {
+		display: none;
+	}
 	@media (max-width: 720px) {
+		.show-sm {
+			display: inline-block;
+		}
+		.what a.pdf {
+			margin-top: 0.25rem;
+			font-size: 0.8125rem;
+			font-weight: 500;
+			text-decoration: underline;
+			color: var(--na-primary);
+		}
+		.filters {
+			padding: 0.875rem 1rem;
+		}
+		.filters label {
+			width: 100%;
+		}
+		.filters label select {
+			flex: 1;
+			min-width: 0;
+		}
+		.open-ffta {
+			margin-left: 0;
+		}
+		.only-list li {
+			padding: 0.625rem 1rem;
+		}
+		.link-form {
+			min-width: 0;
+		}
+		.link-form select {
+			min-width: 0;
+			width: 100%;
+		}
 		h1 {
 			font-size: 1.5rem;
 		}
@@ -865,30 +926,80 @@
 		color: var(--na-primary);
 		white-space: nowrap;
 	}
-	.pick {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		margin: 0 0 0 0.5rem;
-		font-size: 0.85rem;
-		white-space: nowrap;
-		cursor: pointer;
+	th.sel,
+	td.sel {
+		width: 2.5rem;
+		padding-right: 0;
 	}
-	.pick input {
+	td.sel input {
 		margin: 0;
 	}
-	.alert-bar {
-		position: sticky;
-		bottom: 0.75rem;
-		z-index: 5;
-		max-height: 75vh;
-		overflow: auto;
-		margin: 1rem 0 0;
-		padding: 1rem 1.25rem;
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+	.fab {
+		position: fixed;
+		right: 1.5rem;
+		bottom: 1.5rem;
+		z-index: 20;
+		width: auto;
+		margin: 0;
+		padding: 0.75rem 1.4rem;
+		border-radius: 999px;
+		box-shadow: 0 8px 24px rgb(19 33 60 / 0.25);
+	}
+	.backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 30;
+		width: auto;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: rgb(19 33 60 / 0.35);
+		cursor: default;
+	}
+	.drawer {
+		position: fixed;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 31;
+		display: flex;
+		flex-direction: column;
+		width: min(560px, 100vw);
+		margin: 0;
+		padding: 1.25rem 1.5rem;
+		overflow-y: auto;
 		background: #fff;
-		border: 2px solid var(--na-primary);
-		border-radius: 8px;
-		box-shadow: 0 8px 24px rgb(19 33 60 / 0.18);
+		border-top: 4px solid var(--na-primary);
+		box-shadow: -8px 0 32px rgb(19 33 60 / 0.2);
+	}
+	@media (max-width: 768px) {
+		.drawer {
+			width: 100vw;
+			padding: 1rem;
+		}
+		.fab {
+			right: 1rem;
+			bottom: 1rem;
+		}
+	}
+	.close {
+		width: auto;
+		margin: 0;
+		padding: 0 0.5rem;
+		border: 0;
+		background: none;
+		color: var(--na-ink);
+		font-size: 1.75rem;
+		line-height: 1;
 	}
 	.alert-head {
 		display: flex;
@@ -922,7 +1033,7 @@
 	.total {
 		margin: 0.25rem 0 0.75rem;
 	}
-	.alert-bar iframe {
+	.drawer iframe {
 		width: 100%;
 		height: 420px;
 		border: 1px solid var(--pico-muted-border-color);
