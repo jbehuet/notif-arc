@@ -11,7 +11,12 @@ import { alertEmail } from '#lib/shared/emailTemplates.js';
 import { filterByDepartments, sanitizeDepartments } from '#lib/shared/departments.js';
 import { activityId, sendsKey } from '#lib/shared/activity.js';
 import { StatsStore } from '#lib/shared/statsStore.js';
-import { fftaEvent, readFftaAlerts, writeFftaAlerts } from '#lib/shared/fftaAlerts.js';
+import {
+	fftaEvent,
+	readFftaAlerts,
+	rememberPlaces,
+	writeFftaAlerts
+} from '#lib/shared/fftaAlerts.js';
 
 const BATCH = 100; // limite de l'API batch de Resend
 const RUNS = 'ffta/alert-runs/';
@@ -131,6 +136,10 @@ export async function sendFftaAlert({
 		};
 	}
 	await writeFftaAlerts(store, alerts);
+	await rememberPlaces(
+		store,
+		selection.map(({ item, dep }) => ({ place: item.place, dep }))
+	).catch((e) => console.error('Départements non retenus :', e));
 
 	const newByCat = eventsByCategory(selection);
 	const targets = alertTargets(subscribers, newByCat, crnata);

@@ -43,16 +43,59 @@ export function fftaEvent(item, dep) {
 	};
 }
 
+// Départements connus par ville (« ffta/places.json » : { places: { <ville normalisée>: '33' } }),
+// retenus à chaque alerte et à chaque import, pour ne les choisir qu'une fois.
+export const FFTA_PLACES_KEY = 'ffta/places.json';
+
+/** @returns {Promise<Record<string, string>>} */
+export async function readKnownPlaces(store) {
+	return (await store.get(FFTA_PLACES_KEY, { type: 'json' }))?.places ?? {};
+}
+
 /**
- * Département probable d'une compétition ffta.fr : code postal du titre, sinon ville
- * déjà vue dans un mandat CRNATA. '' si inconnu (l'administrateur le choisit).
+ * Retient les départements des villes données (le dernier choix l'emporte). N'écrit que
+ * s'il y a du nouveau.
+ * @param {Array<{ place: string, dep: string }>} entries
+ */
+export async function rememberPlaces(store, entries) {
+	const places = await readKnownPlaces(store);
+	let changed = false;
+	for (const { place, dep } of entries) {
+		const key = normalizePlace(place);
+		if (!key || !dep || places[key] === dep) continue;
+		places[key] = dep;
+		changed = true;
+	}
+	if (changed) await store.set(FFTA_PLACES_KEY, JSON.stringify({ places }));
+	return places;
+}
+
+/** Villes et départements des mandats CRNATA (titre « Ville (33) »). */
+export function placesFromEvents(crnata) {
+	const entries = [];
+	for (const list of Object.values(crnata ?? {})) {
+		if (!Array.isArray(list)) continue;
+		for (const e of list) {
+			const { city, dep } = parsePlace(e.title);
+			if (city && dep) entries.push({ place: city, dep });
+		}
+	}
+	return entries;
+}
+
+/**
+ * Département probable d'une compétition ffta.fr : code postal du titre, sinon ville déjà
+ * retenue (alerte ou ancien mandat), sinon ville d'un mandat CRNATA en ligne. '' si
+ * inconnu (l'administrateur le choisit).
  * @param {any} item
  * @param {Record<string, any[]>} crnata mandats CRNATA par discipline
+ * @param {Record<string, string>} [known] départements retenus par ville
  */
-export function guessDepartment(item, crnata) {
+export function guessDepartment(item, crnata, known = {}) {
 	if (item.dep) return item.dep;
 	const place = normalizePlace(item.place);
 	if (!place) return '';
+	if (known[place]) return known[place];
 	for (const list of Object.values(crnata ?? {})) {
 		if (!Array.isArray(list)) continue;
 		for (const e of list) {

@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs';
 import { state, reset } from '#lib/testing/setup.js';
 import { parseFftaPage } from '#lib/shared/fftaCalendar.js';
 import { importFftaItems } from '#lib/shared/fftaStore.js';
-import { FFTA_ALERTS_KEY, absorbAlerted, fftaEvent } from '#lib/shared/fftaAlerts.js';
+import {
+	FFTA_ALERTS_KEY,
+	FFTA_PLACES_KEY,
+	absorbAlerted,
+	fftaEvent,
+	guessDepartment,
+	rememberPlaces
+} from '#lib/shared/fftaAlerts.js';
 import { activityId } from '#lib/shared/activity.js';
 import { actions, load } from './+page.server.js';
 
@@ -89,6 +96,29 @@ describe('Admin > Calendrier FFTA (alerte manuelle)', () => {
 		expect(res.alertPreview.html).toContain('Ruelle Sur Touvre (16)');
 		expect(res.alertPreview.html).toContain('pas encore sur crnata.fr');
 		expect(state.emails).toHaveLength(0);
+	});
+
+	it('département retenu par ville après une alerte : pré-rempli la fois suivante', async () => {
+		expect((await load()).items.find((i) => i.id === RUELLE).depGuess).toBe('');
+		await post('alert', [
+			['runId', RUN],
+			['ids', RUELLE],
+			[`dep-${RUELLE}`, '16'],
+			['confirm', 'on']
+		]);
+		expect(state.store.read(FFTA_PLACES_KEY).places).toEqual({ 'RUELLE SUR TOUVRE': '16' });
+		// Une autre compétition dans la même ville (lieu écrit autrement).
+		const known = state.store.read(FFTA_PLACES_KEY).places;
+		expect(guessDepartment({ place: 'Ruelle-sur-Touvre' }, {}, known)).toBe('16');
+	});
+
+	it('départements retenus : le code postal l’emporte, le dernier choix remplace', async () => {
+		await rememberPlaces(state.store, [{ place: 'Agen', dep: '47' }]);
+		await rememberPlaces(state.store, [{ place: 'AGEN', dep: '33' }]);
+		const known = state.store.read(FFTA_PLACES_KEY).places;
+		expect(guessDepartment({ place: 'AGEN' }, {}, known)).toBe('33');
+		expect(guessDepartment({ place: 'AGEN', dep: '47' }, {}, known)).toBe('47');
+		expect(guessDepartment({ place: 'BORDEAUX' }, {}, known)).toBe('');
 	});
 
 	it('envoi groupé : un email par abonné, liens suivis, une seule fois', async () => {
