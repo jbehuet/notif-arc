@@ -42,7 +42,7 @@
 	<div class="body">
 		{#if s.status !== 'pending' && !s.anonymized}
 			<section>
-				<h3>Engagement</h3>
+				<h3>Engagement <small>({s.clicks} {plural(s.clicks, 'clic', 'clics')})</small></h3>
 				<div class="kpis">
 					<div class="kpi">
 						<strong>{s.received}</strong><span
@@ -51,8 +51,7 @@
 					</div>
 					<div class="kpi">
 						<strong>{s.alertsClicked}</strong><span
-							>{plural(s.alertsClicked, 'alerte cliquée', 'alertes cliquées')} ({s.clicks}
-							{plural(s.clicks, 'clic', 'clics')})</span
+							>{plural(s.alertsClicked, 'alerte cliquée', 'alertes cliquées')}</span
 						>
 					</div>
 					<div class="kpi">
@@ -185,6 +184,12 @@
 	}
 	section.last {
 		border-bottom: 0;
+	}
+	h3 small {
+		font-family: var(--na-font);
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var(--na-muted);
 	}
 	h3 {
 		margin: 0 0 0.625rem;
