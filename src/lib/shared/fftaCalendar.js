@@ -77,20 +77,22 @@ export function parseFftaDates(text = '') {
 	return { start: iso(y, month, range[1]), end: last };
 }
 
-/** Adresse de la liste ffta.fr pour un département (identifiant ffta.fr) et une page. */
-export function fftaUrl({ dep, start, end, page = 0 }) {
-	const q = new URLSearchParams({
-		search: '',
-		start,
-		end,
-		'dep[]': String(dep),
+/**
+ * Adresse de la liste ffta.fr pour des départements (identifiants ffta.fr) et une page.
+ * Par défaut : toute la ligue en une seule recherche, comme sur le site.
+ */
+export function fftaUrl({ deps = Object.keys(FFTA_DEPARTMENTS), start, end, page = 0 }) {
+	const q = new URLSearchParams({ search: '', start, end });
+	for (const dep of deps) q.append('dep[]', String(dep));
+	for (const [k, v] of Object.entries({
 		discipline: 'All',
 		univers: 'All',
 		inter: 'All',
 		sort_by: 'start',
 		sort_order: 'ASC',
 		page: String(page)
-	});
+	}))
+		q.set(k, v);
 	return `${FFTA_ORIGIN}/competitions?${q}`;
 }
 
@@ -203,49 +205,44 @@ export function mandateStatus(item, crnataHref) {
 	return 'waiting';
 }
 
-const RETRY_STATUS = new Set([403, 429, 503]);
+/** Période lue : les mandats sont publiés quelques semaines avant la compétition. */
+export const FFTA_DAYS = 90;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Lit le calendrier ffta.fr de la ligue : un département après l'autre, avec une pause
- * entre deux requêtes (ffta.fr refuse les rafales : réponses 403), et un nouvel essai
- * en cas de refus. Une erreur sur un département n'empêche pas les autres ; les
- * départements non lus avant `deadline` sont signalés comme tels.
- * @param {{ order?: string[] }} options `order` : départements (numéros) à lire en premier
- * @returns {Promise<{ items: Array<any>, errors: Record<string, string>, pages: number, read: string[] }>}
+ * Lit le calendrier ffta.fr de la ligue en une seule recherche (12 départements), page
+ * après page, avec une pause entre deux pages. ffta.fr se protège des visites répétées :
+ * au premier refus, on s'arrête (pas de nouvel essai), et on garde ce qui a été lu.
+ * La liste n'indique pas le département : il est déduit plus tard du mandat CRNATA.
+ * @returns {Promise<{ items: Array<any>, error: string | null, pages: number, complete: boolean }>}
  */
 export async function fetchFftaCalendar({
 	fetchImpl = fetch,
 	now = Date.now(),
-	days = 365,
+	days = FFTA_DAYS,
 	deadline = null,
 	timeoutMs = 15_000,
-	maxPages = 10,
-	pauseMs = 800,
-	retryMs = 2500,
+	maxPages = 8,
+	pauseMs = 2000,
 	sleep = wait,
-	order = [],
 	userAgent = 'NotifArc (+https://www.notif-arc.fr)'
 } = {}) {
 	const start = toIso(now);
 	const end = toIso(now + days * 86_400_000);
 	const byId = new Map();
-	const errors = {};
-	const read = [];
 	let pages = 0;
-	let first = true;
-
-	const left = () => (deadline ? Math.min(timeoutMs, deadline - Date.now()) : timeoutMs);
-	const get = async (url) => {
-		for (let attempt = 0; ; attempt++) {
-			if (!first) await sleep(attempt ? retryMs : pauseMs);
-			first = false;
-			if (left() <= 0) throw new Error('temps écoulé');
+	let error = null;
+	let complete = false;
+	try {
+		for (let page = 0; page < maxPages; page++) {
+			if (page > 0) await sleep(pauseMs);
+			const left = deadline ? Math.min(timeoutMs, deadline - Date.now()) : timeoutMs;
+			if (left <= 0) throw new Error('temps écoulé');
 			let res;
 			try {
-				res = await fetchImpl(url, {
+				res = await fetchImpl(fftaUrl({ start, end, page }), {
 					headers: { 'User-Agent': userAgent, Accept: 'text/html' },
-					signal: AbortSignal.timeout(left())
+					signal: AbortSignal.timeout(left)
 				});
 			} catch (e) {
 				throw new Error(
@@ -255,32 +252,21 @@ export async function fetchFftaCalendar({
 					{ cause: e }
 				);
 			}
-			if (res.ok) return res.text();
-			if (attempt === 0 && RETRY_STATUS.has(res.status)) continue;
-			throw new Error(`ffta.fr a répondu ${res.status}`);
-		}
-	};
-
-	const entries = Object.entries(FFTA_DEPARTMENTS);
-	const rank = (dep) => (order.includes(dep) ? order.indexOf(dep) : order.length);
-	entries.sort((a, b) => rank(a[1]) - rank(b[1]));
-	for (const [fftaDep, dep] of entries) {
-		try {
-			const found = [];
-			for (let page = 0; page < maxPages; page++) {
-				const parsed = parseFftaPage(await get(fftaUrl({ dep: fftaDep, start, end, page })));
-				pages++;
-				found.push(...parsed.items);
-				if (!parsed.hasNext) break;
+			if (!res.ok) throw new Error(`ffta.fr a répondu ${res.status}`);
+			const parsed = parseFftaPage(await res.text());
+			pages++;
+			for (const item of parsed.items) byId.set(item.id, item);
+			if (!parsed.hasNext) {
+				complete = true;
+				break;
 			}
-			for (const item of found) byId.set(item.id, { ...item, dep });
-			read.push(dep);
-		} catch (e) {
-			errors[dep] = String(e?.message ?? e).slice(0, 200);
 		}
+		if (!complete) error = `plus de ${maxPages} pages`;
+	} catch (e) {
+		error = String(e?.message ?? e).slice(0, 200);
 	}
 	const items = [...byId.values()].sort(
 		(a, b) => (a.dates?.start ?? '9').localeCompare(b.dates?.start ?? '9') || a.id - b.id
 	);
-	return { items, errors, pages, read };
+	return { items, error, pages, complete };
 }

@@ -3,6 +3,7 @@
 	import { CATEGORIES } from '#lib/shared/categories.js';
 
 	let { data, form } = $props();
+	let reading = $state(false);
 
 	const categories = CATEGORIES.filter((c) => !c.disabled);
 	const STATUS = {
@@ -14,7 +15,6 @@
 
 	let discipline = $state('suivies');
 	let status = $state('all');
-	let refreshing = $state(false);
 
 	const tracked = $derived(data.items.filter((i) => i.category));
 	const rows = $derived(
@@ -29,16 +29,6 @@
 		)
 	);
 	const count = (s) => tracked.filter((i) => i.status === s).length;
-	const errorDeps = $derived(Object.keys(data.errors));
-	// Départements en erreur, regroupés par message.
-	const errorGroups = $derived(
-		Object.entries(
-			Object.entries(data.errors).reduce((acc, [dep, message]) => {
-				(acc[message] ??= []).push(dep);
-				return acc;
-			}, /** @type {Record<string, string[]>} */ ({}))
-		)
-	);
 	const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 </script>
 
@@ -51,52 +41,51 @@
 		<div>
 			<h1>Calendrier FFTA</h1>
 			<p class="sub">
-				Compétitions à venir de la ligue sur ffta.fr, rapprochées des mandats CRNATA. Mode test :
-				visible uniquement ici, aucun email envoyé.
+				Compétitions des {data.months} prochains mois sur ffta.fr, rapprochées des mandats CRNATA. Lecture
+				manuelle, une par heure au plus. Mode test : visible uniquement ici, aucun email envoyé.
 			</p>
 		</div>
 		<form
 			method="POST"
-			action="?/refresh"
+			action="?/read"
 			use:enhance={() => {
-				refreshing = true;
+				reading = true;
 				return async ({ update }) => {
 					await update({ reset: false });
-					refreshing = false;
+					reading = false;
 				};
 			}}
 		>
-			<button type="submit" class="na-btn-secondary" disabled={refreshing}>
-				{refreshing ? 'Lecture de ffta.fr…' : 'Actualiser maintenant'}
+			<button type="submit" class="na-btn-secondary" disabled={reading || Boolean(data.nextReadAt)}>
+				{reading ? 'Lecture de ffta.fr…' : 'Lire ffta.fr'}
 			</button>
+			{#if data.nextReadAt}
+				<small>Prochaine lecture possible à {data.nextReadAt}.</small>
+			{/if}
 		</form>
 	</div>
 
-	<div class="run" class:ko={errorDeps.length > 0} role="status">
+	<div class="run" class:ko={data.fetchedAt && !data.complete} role="status">
 		{#if !data.fetchedAt}
-			<p>Pas encore de lecture : elle a lieu chaque matin, ou avec « Actualiser maintenant ».</p>
-		{:else}
+			<p>Pas encore de lecture : cliquez sur « Lire ffta.fr ».</p>
+		{:else if data.complete}
 			<p>
-				Dernière lecture : <strong>{data.fetchedAt}</strong>,
-				{12 - errorDeps.length} départements sur 12 lus, {plural(
+				Dernière lecture : <strong>{data.fetchedAt}</strong>, {plural(
 					data.items.length,
 					'compétition',
 					'compétitions'
 				)} à venir.
 			</p>
-			{#each errorGroups as [message, deps] (message)}
-				<p>Non {deps.length > 1 ? 'lus' : 'lu'} : {deps.join(', ')} ({message}).</p>
-			{/each}
-			{#if errorDeps.length}
-				<p class="hint">
-					Leur lecture précédente reste affichée ; « Actualiser maintenant » les relit en priorité.
-				</p>
-			{/if}
-		{/if}
-		{#if form?.refreshed}
-			<p class="done">
-				Actualisé : {plural(form.read, 'département lu', 'départements lus')}.
+		{:else}
+			<p>Dernière lecture : <strong>{data.fetchedAt}</strong>, interrompue ({data.error}).</p>
+			<p class="hint">
+				{data.lastCompleteAt
+					? `Compétitions affichées : lecture complète du ${data.lastCompleteAt}, mise à jour avec ce qui a pu être lu.`
+					: 'Compétitions affichées : ce qui a pu être lu jusqu’ici.'}
 			</p>
+		{/if}
+		{#if form?.error && !form?.read}
+			<p class="hint">{form.error}</p>
 		{/if}
 	</div>
 
@@ -223,11 +212,19 @@
 		color: var(--na-muted);
 	}
 	.head form {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.25rem;
 		margin: 0;
 	}
 	.head button {
 		width: auto;
 		margin: 0;
+	}
+	.head small {
+		font-size: 0.8125rem;
+		color: var(--na-muted);
 	}
 	.run {
 		margin: 0;
@@ -251,10 +248,6 @@
 	.hint {
 		font-size: 0.875rem;
 		opacity: 0.85;
-	}
-	.done {
-		color: #1f5e40;
-		font-weight: 600;
 	}
 	.tiles {
 		display: grid;
