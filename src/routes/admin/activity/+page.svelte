@@ -27,7 +27,158 @@
 		</p>
 	</div>
 
+	<section class="essentials" aria-label="L’essentiel">
+		<div class="key">
+			<span>Abonnés confirmés</span>
+			<strong>{data.subscribersNow}</strong>
+			<small>{evolution >= 0 ? `+${evolution}` : evolution} en 12 mois</small>
+		</div>
+		<div class="key">
+			<span>Taux de clic</span>
+			<strong>{data.rate === null ? '-' : `${data.rate} %`}</strong>
+			<small
+				>{data.rate === null
+					? 'pas encore d’alerte comptée'
+					: `${plural(data.rateClicks, 'clic', 'clics')} pour ${plural(data.rateAlerts, 'alerte', 'alertes')}`}</small
+			>
+		</div>
+		<div class="key">
+			<span>Actifs sur 90 jours</span>
+			<strong>{pct(data.active.d90)} %</strong>
+			<small>{data.active.d90} sur {data.active.confirmed} confirmés</small>
+		</div>
+		<div class="key">
+			<span>Alertes ce mois-ci</span>
+			<strong>{data.alertsThisMonth}</strong>
+			<small>{plural(data.clicksThisMonth, 'clic', 'clics')} sur les mandats</small>
+		</div>
+	</section>
+
 	<details class="group" open>
+		<summary class="group-head">
+			<h2>Engagement</h2>
+			<p>Ce que les abonnés font des alertes : clics sur les liens des emails.</p>
+		</summary>
+		<section class="box">
+			<h3>Abonnés actifs</h3>
+			<p class="sub">Abonnés confirmés ayant cliqué sur au moins un mandat dans la période.</p>
+			<div class="tiles">
+				{#each tiles as t (t.label)}
+					<div class="tile">
+						<div class="tile-label">{t.label}</div>
+						<div class="tile-value">{pct(t.value)} %</div>
+						<div class="meter" aria-hidden="true">
+							<span style="width: {pct(t.value)}%"></span>
+						</div>
+						<div class="tile-sub">{t.value} sur {data.active.confirmed} confirmés</div>
+					</div>
+				{/each}
+				<div class="tile">
+					<div class="tile-label">Inactifs</div>
+					<div class="tile-value">{data.active.inactive}</div>
+					<div class="tile-sub">
+						{data.inactiveAlerts} alertes reçues ou plus depuis leur dernier clic.
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<div class="grid">
+			<section class="box">
+				<h3>Taux de clic par alerte</h3>
+				<p class="sub">
+					{data.rate === null
+						? 'Clics sur les mandats ÷ alertes envoyées, par mois.'
+						: `${data.rate} % depuis ${data.statsSince} (${plural(data.rateClicks, 'clic', 'clics')}, ${plural(data.rateAlerts, 'alerte', 'alertes')}).`}
+				</p>
+				{#if data.rate === null}
+					<p class="empty">Pas encore d’alerte comptée sur la période.</p>
+				{:else}
+					<BarChart
+						items={data.rateByMonth}
+						title="Taux de clic par mois"
+						unit="%"
+						unitOne="%"
+						axisSuffix=" %"
+					/>
+				{/if}
+				<h4>Par discipline</h4>
+				<ul class="cats">
+					{#each data.rateByCategory as c (c.slug)}
+						<li>
+							<span class="cat-label">{c.label}</span>
+							<span class="cat-bar" aria-hidden="true">
+								<span style="width: {Math.min(100, c.rate ?? 0)}%"></span>
+							</span>
+							{#if c.rate === null}
+								<small class="none">aucune alerte</small>
+							{:else}
+								<strong>{c.rate} %</strong>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+				<p class="note">Clics sur les mandats ÷ alertes envoyées.</p>
+			</section>
+
+			<section class="box">
+				<h3>Clics par semaine</h3>
+				<p class="sub">
+					12 dernières semaines, {data.weeksTotal}
+					{data.weeksTotal > 1 ? 'clics' : 'clic'}.
+				</p>
+				{#if data.weeksTotal === 0}
+					<p class="empty">
+						Aucun clic sur la période. Les clics sont comptés à partir des emails envoyés après la
+						mise en place du suivi.
+					</p>
+				{:else}
+					<BarChart items={data.weeks} title="Clics par semaine" unit="clics" unitOne="clic" />
+				{/if}
+				<h4>Clics par discipline</h4>
+				<ul class="cats">
+					{#each data.clicksByCategory as c (c.slug)}
+						<li>
+							<span class="cat-label">{c.label}</span>
+							<span class="cat-bar" aria-hidden="true">
+								<span style="width: {data.weeksTotal ? (c.count / data.weeksTotal) * 100 : 0}%"
+								></span>
+							</span>
+							<strong>{c.count}</strong>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		</div>
+
+		<section class="box">
+			<h3>Mandats les plus consultés</h3>
+			<p class="sub">Clics depuis les emails, 12 derniers mois.</p>
+			{#if data.topMandates.length}
+				<ol class="top two">
+					{#each data.topMandates as m, i (m.href)}
+						<li>
+							<span class="rank">{i + 1}</span>
+							<span class="what">
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
+								<a href={m.href} target="_blank" rel="noopener noreferrer"
+									>{m.city}{m.dep ? ` (${m.dep})` : ''}</a
+								>
+								<span class="meta">
+									{m.when}{#if m.category}<span class="pill">{m.category}</span>{/if}
+								</span>
+							</span>
+							<strong>{plural(m.clicks, 'clic', 'clics')}</strong>
+						</li>
+					{/each}
+				</ol>
+			{:else}
+				<p class="empty">Aucun clic sur un mandat pour l’instant.</p>
+			{/if}
+		</section>
+	</details>
+
+	<details class="group">
 		<summary class="group-head">
 			<h2>Abonnés</h2>
 			<p>Combien ils sont, comment ils arrivent et pourquoi ils partent.</p>
@@ -112,135 +263,16 @@
 
 	<details class="group">
 		<summary class="group-head">
-			<h2>Engagement</h2>
-			<p>Ce que les abonnés font des alertes : clics sur les liens des emails.</p>
-		</summary>
-		<section class="box">
-			<h3>Abonnés actifs</h3>
-			<p class="sub">Abonnés confirmés ayant cliqué sur au moins un mandat dans la période.</p>
-			<div class="tiles">
-				{#each tiles as t (t.label)}
-					<div class="tile">
-						<div class="tile-label">{t.label}</div>
-						<div class="tile-value">{pct(t.value)} %</div>
-						<div class="meter" aria-hidden="true">
-							<span style="width: {pct(t.value)}%"></span>
-						</div>
-						<div class="tile-sub">{t.value} sur {data.active.confirmed} confirmés</div>
-					</div>
-				{/each}
-				<div class="tile">
-					<div class="tile-label">Inactifs</div>
-					<div class="tile-value">{data.active.inactive}</div>
-					<div class="tile-sub">
-						{data.inactiveAlerts} alertes reçues ou plus depuis leur dernier clic.
-					</div>
-				</div>
-			</div>
-		</section>
-
-		<div class="grid">
-			<section class="box">
-				<h3>Taux de clic par alerte</h3>
-				<p class="sub">
-					{data.rate === null
-						? 'Clics pour 100 alertes envoyées, par mois.'
-						: `${data.rate} clics pour 100 alertes sur 12 mois.`}
-				</p>
-				{#if data.rate === null}
-					<p class="empty">Pas encore d’alerte comptée sur la période.</p>
-				{:else}
-					<BarChart
-						items={data.rateByMonth}
-						title="Clics pour 100 alertes, par mois"
-						unit="clics pour 100 alertes"
-						unitOne="clic pour 100 alertes"
-					/>
-				{/if}
-				<h4>Par discipline</h4>
-				<ul class="cats">
-					{#each data.rateByCategory as c (c.slug)}
-						<li>
-							<span class="cat-label">{c.label}</span>
-							<span class="cat-bar" aria-hidden="true">
-								<span style="width: {Math.min(100, c.rate ?? 0)}%"></span>
-							</span>
-							<strong>{c.rate === null ? '-' : c.rate}</strong>
-						</li>
-					{/each}
-				</ul>
-				<p class="note">
-					Clics pour 100 alertes de la discipline. Un abonné peut cliquer plusieurs fois sur une
-					même alerte.
-				</p>
-			</section>
-
-			<section class="box">
-				<h3>Clics par semaine</h3>
-				<p class="sub">
-					12 dernières semaines, {data.weeksTotal}
-					{data.weeksTotal > 1 ? 'clics' : 'clic'}.
-				</p>
-				{#if data.weeksTotal === 0}
-					<p class="empty">
-						Aucun clic sur la période. Les clics sont comptés à partir des emails envoyés après la
-						mise en place du suivi.
-					</p>
-				{:else}
-					<BarChart items={data.weeks} title="Clics par semaine" unit="clics" unitOne="clic" />
-				{/if}
-				<h4>Clics par discipline</h4>
-				<ul class="cats">
-					{#each data.clicksByCategory as c (c.slug)}
-						<li>
-							<span class="cat-label">{c.label}</span>
-							<span class="cat-bar" aria-hidden="true">
-								<span style="width: {data.weeksTotal ? (c.count / data.weeksTotal) * 100 : 0}%"
-								></span>
-							</span>
-							<strong>{c.count}</strong>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		</div>
-
-		<section class="box">
-			<h3>Mandats les plus consultés</h3>
-			<p class="sub">Clics depuis les emails, 12 derniers mois.</p>
-			{#if data.topMandates.length}
-				<ol class="top two">
-					{#each data.topMandates as m, i (m.href)}
-						<li>
-							<span class="rank">{i + 1}</span>
-							<span class="what">
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
-								<a href={m.href} target="_blank" rel="noopener noreferrer"
-									>{m.city}{m.dep ? ` (${m.dep})` : ''}</a
-								>
-								<span class="meta">
-									{m.when}{#if m.category}<span class="pill">{m.category}</span>{/if}
-								</span>
-							</span>
-							<strong>{plural(m.clicks, 'clic', 'clics')}</strong>
-						</li>
-					{/each}
-				</ol>
-			{:else}
-				<p class="empty">Aucun clic sur un mandat pour l’instant.</p>
-			{/if}
-		</section>
-	</details>
-
-	<details class="group">
-		<summary class="group-head">
 			<h2>Mandats et envois</h2>
 			<p>Ce que publie CRNATA et ce que NotifArc envoie.</p>
 		</summary>
 		<div class="grid">
 			<section class="box">
 				<h3>Mandats publiés par mois</h3>
-				<p class="sub">12 derniers mois, détail par discipline au survol.</p>
+				<p class="sub">
+					{data.statsSince ? `Depuis ${data.statsSince}` : '12 derniers mois'}, détail par
+					discipline au survol.
+				</p>
 				{#if data.mandatesByMonth.every((m) => m.count === 0)}
 					<p class="empty">
 						Pas encore de statistique : elles sont enregistrées à partir de maintenant.
@@ -257,7 +289,9 @@
 
 			<section class="box">
 				<h3>Alertes envoyées par mois</h3>
-				<p class="sub">Emails d’alerte envoyés aux abonnés, 12 derniers mois.</p>
+				<p class="sub">
+					Emails d’alerte envoyés aux abonnés{data.statsSince ? `, depuis ${data.statsSince}` : ''}.
+				</p>
 				{#if data.alertsByMonth.every((m) => m.count === 0)}
 					<p class="empty">
 						Pas encore de statistique : elles sont enregistrées à partir de maintenant.
@@ -418,6 +452,46 @@
 		border-radius: 8px;
 		background: #fff;
 	}
+	.essentials {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.75rem;
+		margin: 0;
+	}
+	.key {
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+		padding: 1rem 1.125rem;
+		border: 1px solid var(--na-border);
+		border-radius: 8px;
+		background: #fff;
+	}
+	.key span {
+		font-size: 0.875rem;
+		color: var(--na-muted);
+	}
+	.key strong {
+		font-family: var(--na-font-title);
+		font-size: 1.875rem;
+		line-height: 1.2;
+		color: var(--na-ink);
+	}
+	.key small {
+		font-size: 0.8125rem;
+		color: var(--na-muted);
+	}
+	.none {
+		font-size: 0.75rem;
+		color: var(--na-muted);
+		text-align: right;
+		white-space: nowrap;
+	}
+	@media (max-width: 900px) {
+		.essentials {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
 	.tiles {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -515,7 +589,7 @@
 	.cats li {
 		list-style: none;
 		display: grid;
-		grid-template-columns: 7.5rem minmax(0, 1fr) 2.5rem;
+		grid-template-columns: 7.5rem minmax(0, 1fr) minmax(2.5rem, auto);
 		align-items: center;
 		gap: 0.75rem;
 		margin: 0;
