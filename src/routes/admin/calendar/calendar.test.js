@@ -89,4 +89,35 @@ describe('Admin > Calendrier FFTA (import)', () => {
 		expect(data.crnataOnly.map((e) => e.place)).toEqual(['Pau (64)']);
 		expect(new URL(data.openUrl).searchParams.getAll('dep[]')).toHaveLength(12);
 	});
+
+	it('rapprochement manuel : lier puis délier un mandat CRNATA mal orthographié', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date('2026-12-07T08:00:00Z'));
+		await upload([['p2.html', fixture('ffta-page2.html')]]);
+		const href = 'c-montpon';
+		state.store.data.set(
+			'nouvelle_aquitaine_events.json',
+			JSON.stringify({
+				tir18m: [{ href, title: 'Montpon Ménestrol (24)', date: '- 10/01/2027' }]
+			})
+		);
+		let data = await load();
+		const only = data.crnataOnly.find((e) => e.href === href);
+		expect(only.candidates[0].label).toContain('MONTPON MENESTEROL');
+
+		const form = (fields) => {
+			const f = new FormData();
+			for (const [k, v] of Object.entries(fields)) f.set(k, v);
+			return { request: new Request('https://test.local', { method: 'POST', body: f }) };
+		};
+		expect(await actions.link(form({ href, id: only.candidates[0].id }))).toEqual({ linked: true });
+		data = await load();
+		expect(data.crnataOnly).toEqual([]);
+		const item = data.items.find((i) => i.id === only.candidates[0].id);
+		expect(item).toMatchObject({ crnataHref: href, manualLink: true, dep: '24', status: 'crnata' });
+
+		await actions.unlink(form({ href }));
+		expect((await load()).crnataOnly.map((e) => e.href)).toEqual([href]);
+		expect((await actions.link(form({ href: 'inconnu', id: '1' }))).status).toBe(400);
+	});
 });

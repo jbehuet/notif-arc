@@ -49,13 +49,6 @@
 				{#if data.updatedAt}Mis à jour le {data.updatedAt}.{/if}
 			</p>
 		</div>
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers ffta.fr -->
-		<a
-			class="na-btn-secondary open-ffta"
-			href={data.openUrl}
-			target="_blank"
-			rel="external noopener">Voir sur ffta.fr</a
-		>
 	</div>
 
 	{#if data.staleDays !== null}
@@ -118,19 +111,21 @@
 	</details>
 
 	<div class="tiles">
-		<div class="tile"><span>Compétitions suivies</span><strong>{tracked.length}</strong></div>
+		<div class="tile"><span>Compétitions</span><strong>{tracked.length}</strong></div>
 		<div class="tile">
-			<span><span class="dot crnata"></span>Liées à CRNATA</span><strong>{count('crnata')}</strong>
+			<span title="Mandat CRNATA retrouvé"><span class="dot crnata"></span>Liées</span><strong
+				>{count('crnata')}</strong
+			>
 		</div>
 		<div class="tile" class:warn={count('ffta') > 0}>
-			<span><span class="dot ffta"></span>Mandat ffta.fr absent de CRNATA</span><strong
-				>{count('ffta')}</strong
-			>
+			<span title="Mandat publié sur ffta.fr, absent de CRNATA"
+				><span class="dot ffta"></span>Mandats absents</span
+			><strong>{count('ffta')}</strong>
 		</div>
 		<div class="tile" class:warn={data.crnataOnly.length > 0}>
-			<span><span class="dot only"></span>CRNATA absent de ffta.fr</span><strong
-				>{data.crnataOnly.length}</strong
-			>
+			<span title="Mandat CRNATA sans compétition ffta.fr correspondante"
+				><span class="dot only"></span>Comp. absentes</span
+			><strong>{data.crnataOnly.length}</strong>
 		</div>
 		<div class="tile">
 			<span><span class="dot waiting"></span>Sans mandat</span><strong>{count('waiting')}</strong>
@@ -158,6 +153,10 @@
 					{/each}
 				</select>
 			</label>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- recherche ffta.fr pré-remplie -->
+			<a class="open-ffta" href={data.openUrl} target="_blank" rel="external noopener"
+				>Voir sur ffta.fr</a
+			>
 		</div>
 		<div class="scroll">
 			<table>
@@ -196,6 +195,14 @@
 										target="_blank"
 										rel="external noopener">Lié</a
 									>
+									{#if i.manualLink}
+										<form method="POST" action="?/unlink" class="inline" use:enhance>
+											<input type="hidden" name="href" value={i.crnataHref} />
+											<button type="submit" class="linkish" title="Lien posé à la main"
+												>Délier</button
+											>
+										</form>
+									{/if}
 								{:else if i.mandateUrl}
 									<span class="badge ffta">Absent</span>
 								{:else}
@@ -228,8 +235,8 @@
 		<section class="box">
 			<h2 class="box-title">Mandats CRNATA absents de ffta.fr</h2>
 			<p class="box-sub">
-				Mandats à venir sur crnata.fr, dans la période importée, qu’aucune compétition ffta.fr ne
-				retrouve : lieu ou date écrits différemment, ou compétition pas encore sur ffta.fr.
+				Mandats CRNATA sans compétition ffta.fr retrouvée. Si c’est la même compétition (lieu ou
+				date écrits différemment), choisissez-la et cliquez sur « Lier ».
 			</p>
 			<ul class="only-list">
 				{#each data.crnataOnly as e (e.href)}
@@ -241,6 +248,19 @@
 							{#if e.color}<span class="cat-dot" style="background: {e.color}"
 								></span>{/if}{e.categoryLabel}
 						</span>
+						{#if e.candidates.length}
+							<form method="POST" action="?/link" class="link-form" use:enhance>
+								<input type="hidden" name="href" value={e.href} />
+								<select name="id" aria-label="Compétition ffta.fr correspondante">
+									{#each e.candidates as c (c.id)}
+										<option value={c.id}>{c.label}</option>
+									{/each}
+								</select>
+								<button type="submit" class="na-btn-secondary">Lier</button>
+							</form>
+						{:else}
+							<span class="muted">Aucune compétition proche</span>
+						{/if}
 					</li>
 				{/each}
 			</ul>
@@ -262,9 +282,10 @@
 		gap: 1rem;
 	}
 	.open-ffta {
-		width: auto;
-		margin: 0;
-		text-decoration: none;
+		margin-left: auto;
+		align-self: center;
+		font-size: 0.875rem;
+		font-weight: 600;
 	}
 	h1 {
 		margin: 0 0 0.25rem;
@@ -429,10 +450,44 @@
 		margin: 0;
 		padding: 0;
 	}
+	.inline {
+		display: inline;
+		margin: 0 0 0 0.375rem;
+	}
+	.linkish {
+		width: auto;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--na-muted);
+		font-size: 0.75rem;
+		text-decoration: underline;
+	}
+	.link-form {
+		display: flex;
+		gap: 0.5rem;
+		margin: 0;
+	}
+	.link-form select {
+		width: auto;
+		max-width: 22rem;
+		margin: 0;
+		padding-top: 0.3rem;
+		padding-bottom: 0.3rem;
+		font-size: 0.875rem;
+	}
+	.link-form button {
+		width: auto;
+		margin: 0;
+		padding: 0.3rem 0.875rem;
+		font-size: 0.875rem;
+	}
 	.only-list li {
 		list-style: none;
 		display: grid;
-		grid-template-columns: 7rem minmax(0, 1fr) auto;
+		align-items: center;
+		grid-template-columns: 7rem minmax(0, 1fr) auto auto;
 		gap: 1rem;
 		margin: 0;
 		padding: 0.625rem 1.25rem;
@@ -573,6 +628,19 @@
 		}
 		.tiles .tile:first-child {
 			grid-column: 1 / -1;
+		}
+	}
+	@media (max-width: 720px) {
+		.only-list li {
+			grid-template-columns: 5rem minmax(0, 1fr);
+		}
+		.only-list .link-form,
+		.only-list li > .muted:last-child {
+			grid-column: 1 / -1;
+		}
+		.link-form select {
+			flex: 1;
+			max-width: none;
 		}
 	}
 	@media (max-width: 720px) {
