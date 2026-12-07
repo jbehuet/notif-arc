@@ -7,32 +7,29 @@ import { saveFftaCalendar } from '../../src/lib/shared/fftaStore.js';
 const state = { store: null, fail: false };
 vi.mock('@netlify/blobs', () => ({ getStore: () => state.store }));
 
-const page = readFileSync(
-	new URL('../../src/lib/testing/fixtures/ffta-page2.html', import.meta.url),
-	'utf8'
-).replace(/<nav class="pager"[\s\S]*<\/nav>/, '');
+const fixture = (name) =>
+	readFileSync(new URL(`../../src/lib/testing/fixtures/${name}`, import.meta.url), 'utf8');
+const page1 = fixture('ffta-page1.html');
+const page2 = fixture('ffta-page2.html').replace(/<nav class="pager"[\s\S]*<\/nav>/, '');
 
 const { handler } = await import('../functions/check-ffta.mjs');
 
 describe('tâche planifiée check-ffta (mode fantôme)', () => {
 	beforeEach(() => {
 		state.store = createMemoryStore({});
+		state.fail = false;
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async (url) => {
 				if (!String(url).startsWith('https://www.ffta.fr/')) throw new Error('appel inattendu');
 				if (state.fail) return new Response('', { status: 403 });
-				return new Response(
-					new URL(url).searchParams.get('dep[]') === '34'
-						? page
-						: '<div class="view-competitions"></div>'
-				);
+				return new Response(new URL(url).searchParams.get('page') === '0' ? page1 : page2);
 			})
 		);
 		vi.spyOn(console, 'log').mockImplementation(() => {});
 	});
 
-	// Pauses entre les requêtes : temps simulé.
+	// Pause entre les pages : temps simulé.
 	const run = async () => {
 		vi.useFakeTimers();
 		try {
@@ -44,47 +41,49 @@ describe('tâche planifiée check-ffta (mode fantôme)', () => {
 		}
 	};
 
-	it('enregistre le calendrier, sans rien envoyer ni toucher aux abonnés', async () => {
+	it('enregistre le calendrier en 2 requêtes, sans rien envoyer ni toucher aux abonnés', async () => {
 		const res = await run();
 		expect(res.statusCode).toBe(200);
 		const saved = state.store.read(FFTA_KEY);
-		expect(saved.ok).toBe(true);
-		expect(saved.items).toHaveLength(5);
-		expect(saved.items.every((i) => i.dep === '33')).toBe(true);
+		expect(saved).toMatchObject({ ok: true, error: null, pages: 2 });
+		expect(saved.items).toHaveLength(11);
 		expect([...state.store.data.keys()]).toEqual([FFTA_KEY]);
-		// ffta.fr uniquement : aucun appel à Resend.
-		expect(fetch.mock.calls.every(([u]) => String(u).startsWith('https://www.ffta.fr/'))).toBe(
-			true
-		);
+		expect(fetch).toHaveBeenCalledTimes(2);
 	});
 
-	it('garde le calendrier précédent si ffta.fr refuse toutes les lectures', async () => {
+	it('refus de ffta.fr : une seule requête, calendrier précédent gardé', async () => {
 		await run();
+		fetch.mockClear();
 		state.fail = true;
 		await run();
+		expect(fetch).toHaveBeenCalledTimes(1);
 		const saved = state.store.read(FFTA_KEY);
-		expect(saved.ok).toBe(false);
-		expect(Object.values(saved.errors)[0]).toBe('ffta.fr a répondu 403');
-		expect(saved.items).toHaveLength(5);
+		expect(saved).toMatchObject({ ok: false, error: 'ffta.fr a répondu 403' });
+		expect(saved.items).toHaveLength(11);
 	});
 
-	it('lecture partielle : remplace les départements lus, garde les autres', async () => {
+	it('lecture interrompue : compétitions lues mises à jour, les autres gardées', async () => {
 		const store = createMemoryStore({});
-		const item = (id, dep) => ({ id, dep, dates: { start: `2027-01-0${id}` } });
+		const item = (id, name) => ({ id, name, dates: { start: `2027-01-0${id}` } });
 		await saveFftaCalendar(
 			store,
-			{ items: [item('1', '33'), item('2', '16')], errors: {}, pages: 2, read: ['33', '16'] },
+			{ items: [item('1', 'a'), item('2', 'b')], error: null, pages: 1, complete: true },
 			1
 		);
 		await saveFftaCalendar(
 			store,
-			{ items: [item('3', '16')], errors: { 33: 'ffta.fr a répondu 403' }, pages: 1, read: ['16'] },
+			{ items: [item('2', 'b2')], error: 'ffta.fr a répondu 403', pages: 1, complete: false },
 			2
 		);
 		const saved = store.read(FFTA_KEY);
-		expect(saved.items.map((i) => i.id)).toEqual(['1', '3']);
-		expect(saved.departments['16']).toEqual({ readAt: 2 });
-		expect(saved.departments['33']).toMatchObject({ readAt: 1, failedAt: 2 });
-		expect(saved).toMatchObject({ ok: false, lastSuccessAt: 2 });
+		expect(saved.items.map((i) => i.name)).toEqual(['a', 'b2']);
+		expect(saved).toMatchObject({ ok: false, lastCompleteAt: 1 });
+		// Lecture complète : remplace tout.
+		await saveFftaCalendar(
+			store,
+			{ items: [item('3', 'c')], error: null, pages: 1, complete: true },
+			3
+		);
+		expect(store.read(FFTA_KEY).items.map((i) => i.name)).toEqual(['c']);
 	});
 });

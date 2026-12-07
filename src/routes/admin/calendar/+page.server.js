@@ -1,13 +1,9 @@
 import { Bucket } from '#lib/utils/bucket.js';
 import { EventsStore } from '#lib/shared/eventsStore.js';
 import { CATEGORIES } from '#lib/shared/categories.js';
-import {
-	FFTA_DEPARTMENTS,
-	fetchFftaCalendar,
-	findCrnataMandate,
-	mandateStatus
-} from '#lib/shared/fftaCalendar.js';
-import { readFftaCalendar, readingOrder, saveFftaCalendar } from '#lib/shared/fftaStore.js';
+import { FFTA_DAYS, findCrnataMandate, mandateStatus } from '#lib/shared/fftaCalendar.js';
+import { parsePlace } from '#lib/shared/eventFormat.js';
+import { readFftaCalendar } from '#lib/shared/fftaStore.js';
 import { shortDateTime } from '#lib/server/format.js';
 
 const MONTHS = [
@@ -43,6 +39,13 @@ export const load = async () => {
 		new EventsStore(store).get()
 	]);
 	const today = new Date().toISOString().slice(0, 10);
+	// Département : absent de la liste ffta.fr, repris du mandat CRNATA quand il est retrouvé.
+	const titles = new Map(
+		Object.values(events)
+			.filter(Array.isArray)
+			.flat()
+			.map((e) => [e.href, e.title])
+	);
 	const items = (calendar?.items ?? [])
 		.filter((i) => !i.dates || i.dates.end >= today)
 		.map((i) => {
@@ -50,6 +53,7 @@ export const load = async () => {
 			const category = CATEGORIES.find((c) => c.slug === i.category);
 			return {
 				...i,
+				dep: i.dep || (crnataHref ? parsePlace(titles.get(crnataHref)).dep : ''),
 				day: dayLabel(i.dates) || i.dateText,
 				crnataHref,
 				status: mandateStatus(i, crnataHref),
@@ -59,20 +63,11 @@ export const load = async () => {
 		});
 	return {
 		fetchedAt: calendar ? shortDateTime(calendar.fetchedAt) : null,
-		lastSuccessAt: calendar?.lastSuccessAt ? shortDateTime(calendar.lastSuccessAt) : null,
-		errors: calendar?.errors ?? {},
+		lastCompleteAt: calendar?.lastCompleteAt ? shortDateTime(calendar.lastCompleteAt) : null,
+		complete: Boolean(calendar?.ok),
+		// Ancien format (lecture par département) : premier message d'erreur.
+		error: calendar?.error ?? Object.values(calendar?.errors ?? {})[0] ?? null,
+		months: Math.round(FFTA_DAYS / 30),
 		items
 	};
-};
-
-export const actions = {
-	// Lecture immédiate de ffta.fr, limitée à 8 s (fonctions Netlify) : les départements
-	// lus depuis le plus longtemps d'abord ; les autres gardent leur lecture précédente.
-	refresh: async () => {
-		const store = Bucket();
-		const order = readingOrder(await readFftaCalendar(store), Object.values(FFTA_DEPARTMENTS));
-		const result = await fetchFftaCalendar({ deadline: Date.now() + 8000, order });
-		await saveFftaCalendar(store, result);
-		return { refreshed: true, read: result.read.length, count: result.items.length };
-	}
 };

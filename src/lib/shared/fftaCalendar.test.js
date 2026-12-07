@@ -110,71 +110,56 @@ describe('rapprochement avec les mandats CRNATA', () => {
 });
 
 describe('fetchFftaCalendar', () => {
-	it('lit chaque département, suit les pages et garde les erreurs à part', async () => {
-		const urls = [];
-		const lastPage = page2.replace(/<nav class="pager"[\s\S]*<\/nav>/, '');
-		const fetchImpl = async (url) => {
-			urls.push(url);
-			const u = new URL(url);
-			const dep = u.searchParams.get('dep[]');
-			if (dep === '34') return new Response('panne', { status: 503 });
-			if (dep === '16') return new Response(u.searchParams.get('page') === '0' ? page1 : lastPage);
-			return new Response('<div class="view-competitions"></div>');
-		};
-		const now = Date.UTC(2026, 11, 7);
-		const { items, errors, pages, read } = await fetchFftaCalendar({
-			fetchImpl,
-			now,
-			sleep: async () => {}
-		});
-		expect(read).toHaveLength(11);
-		expect(errors).toEqual({ 33: 'ffta.fr a répondu 503' });
-		expect(items).toHaveLength(11);
-		expect(items.every((i) => i.dep === '16')).toBe(true);
-		expect(items[0].dates.start <= items.at(-1).dates.start).toBe(true);
-		expect(pages).toBe(1 + 1 + (Object.keys(FFTA_DEPARTMENTS).length - 2));
-		expect(urls[0]).toContain('start=2026-12-07');
-		expect(urls[0]).toContain('end=2027-12-07');
-	});
+	const lastPage = page2.replace(/<nav class="pager"[\s\S]*<\/nav>/, '');
 
-	it('réessaie une fois après un refus, lit d’abord les départements demandés', async () => {
-		const calls = [];
+	it('lit toute la ligue en une recherche, page après page, avec une pause', async () => {
+		const urls = [];
 		const pauses = [];
 		const fetchImpl = async (url) => {
-			const dep = new URL(url).searchParams.get('dep[]');
-			calls.push(dep);
-			// Premier appel refusé (rafale), le suivant accepté.
-			if (calls.length === 1) return new Response('', { status: 403 });
-			return new Response('<div class="view-competitions"></div>');
+			urls.push(url);
+			return new Response(new URL(url).searchParams.get('page') === '0' ? page1 : lastPage);
 		};
-		const { errors, read } = await fetchFftaCalendar({
+		const now = Date.UTC(2026, 11, 7);
+		const result = await fetchFftaCalendar({
 			fetchImpl,
-			order: ['87', '33'],
+			now,
 			sleep: async (ms) => pauses.push(ms)
 		});
-		expect(errors).toEqual({});
-		expect(read.slice(0, 2)).toEqual(['87', '33']);
-		expect(calls.slice(0, 3)).toEqual(['88', '88', '34']);
-		expect(pauses.slice(0, 2)).toEqual([2500, 800]);
+		expect(result).toMatchObject({ error: null, pages: 2, complete: true });
+		expect(result.items).toHaveLength(11);
+		expect(urls).toHaveLength(2);
+		const q = new URL(urls[0]).searchParams;
+		expect(q.getAll('dep[]')).toEqual(Object.keys(FFTA_DEPARTMENTS));
+		expect(q.get('start')).toBe('2026-12-07');
+		expect(q.get('end')).toBe('2027-04-06');
+		expect(pauses).toEqual([2000]);
 	});
 
-	it('s’arrête à l’heure limite et signale les départements non lus', async () => {
-		const fetchImpl = async () => new Response('<div class="view-competitions"></div>');
-		let t = 0;
-		const { errors, read } = await fetchFftaCalendar({
+	it('s’arrête au premier refus, sans nouvel essai, et garde ce qui a été lu', async () => {
+		const urls = [];
+		const fetchImpl = async (url) => {
+			urls.push(url);
+			return urls.length === 1 ? new Response(page1) : new Response('', { status: 403 });
+		};
+		const result = await fetchFftaCalendar({ fetchImpl, sleep: async () => {} });
+		expect(result).toMatchObject({ error: 'ffta.fr a répondu 403', pages: 1, complete: false });
+		expect(result.items).toHaveLength(6);
+		expect(urls).toHaveLength(2);
+	});
+
+	it('s’arrête à l’heure limite', async () => {
+		const fetchImpl = async () => new Response(page1);
+		const result = await fetchFftaCalendar({
 			fetchImpl,
-			deadline: Date.now() + 1000,
-			sleep: async () => {
-				if (++t === 3) await new Promise((r) => setTimeout(r, 1100));
-			}
+			deadline: Date.now() - 1,
+			sleep: async () => {}
 		});
-		expect(read).toHaveLength(3);
-		expect(Object.values(errors)).toEqual(Array(9).fill('temps écoulé'));
+		expect(result).toMatchObject({ error: 'temps écoulé', pages: 0, complete: false });
 	});
 
 	it('construit l’adresse de la liste', () => {
-		const url = new URL(fftaUrl({ dep: 34, start: '2026-12-07', end: '2027-12-07', page: 2 }));
-		expect(url.searchParams.get('dep[]')).toBe('34');
+		const url = new URL(fftaUrl({ start: '2026-12-07', end: '2027-04-06', page: 2 }));
+		expect(url.searchParams.getAll('dep[]')).toHaveLength(12);
 		expect(url.searchParams.get('page')).toBe('2');
 	});
 });
