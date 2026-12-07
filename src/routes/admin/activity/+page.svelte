@@ -13,13 +13,13 @@
 </script>
 
 <svelte:head>
-	<title>Activité - Admin NotifArc</title>
+	<title>Statistiques - Admin NotifArc</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="page">
 	<div>
-		<h1>Activité du site</h1>
+		<h1>Statistiques</h1>
 		<p class="sub">
 			{data.trackingSince
 				? `Clics sur les liens des emails, suivis depuis le ${data.trackingSince}.`
