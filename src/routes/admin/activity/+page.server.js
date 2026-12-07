@@ -63,6 +63,14 @@ export const load = async () => {
 	});
 
 	const months12 = last12.map((x) => x.m).filter(Boolean);
+	// Graphiques tirés des statistiques mensuelles : à partir du premier mois enregistré
+	// (avant, aucune donnée : afficher 0 laisserait croire qu'il ne s'est rien passé).
+	const first = last12.findIndex((x) => x.m);
+	const tracked = (first >= 0 ? last12.slice(first) : []).map((x, i) => ({
+		...x,
+		label: monthLabel(x.key, i === 0 || x.key.endsWith('-01'))
+	}));
+	const current = last12.at(-1).m;
 	const counts = subscriberCounts(
 		subscribers,
 		last12.map((x) => x.key)
@@ -88,16 +96,19 @@ export const load = async () => {
 	return {
 		trackingSince: stats.trackingStart ? shortDate(stats.trackingStart) : null,
 		inactiveAlerts: settings.inactiveAlerts,
-		mandatesByMonth: last12.map(({ label, m }) => ({
+		statsSince: tracked[0] ? monthLabel(tracked[0].key, true) : null,
+		mandatesByMonth: tracked.map(({ label, m }) => ({
 			label,
 			count: sum(m?.mandates),
 			detail: detail(m?.mandates)
 		})),
-		alertsByMonth: last12.map(({ label, m }) => ({ label, count: Number(m?.alerts) || 0 })),
+		alertsByMonth: tracked.map(({ label, m }) => ({ label, count: Number(m?.alerts) || 0 })),
+		alertsThisMonth: Number(current?.alerts) || 0,
+		clicksThisMonth: sum(current?.clicks),
 		subscribersByMonth: last12.map(({ label }, i) => ({ label, count: counts[i] })),
 		subscribersNow: counts.at(-1) ?? 0,
 		subscribersStart: counts[0] ?? 0,
-		rateByMonth: last12.map(({ label, m }) => {
+		rateByMonth: tracked.map(({ label, m }) => {
 			const alerts = Number(m?.alerts) || 0;
 			const clicks = sum(m?.clicks);
 			return {
@@ -109,6 +120,8 @@ export const load = async () => {
 			};
 		}),
 		rate: clickRate(totalClicks, totalAlerts),
+		rateClicks: totalClicks,
+		rateAlerts: totalAlerts,
 		rateByCategory: CATEGORIES.map((c) => ({
 			slug: c.slug,
 			label: c.label,
