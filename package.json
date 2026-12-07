@@ -41,7 +41,7 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
-		"@netlify/blobs": "^10.7.13",
+		"@netlify/blobs": "^11.1.12",
 		"@picocss/pico": "^2.1.1",
 		"cheerio": "^1.2.0"
 	}
