@@ -396,20 +396,27 @@
 				{#each pickedItems as i (i.id)}
 					<li>
 						<input type="hidden" name="ids" value={i.id} />
-						<span class="nowrap">{i.day}</span>
-						<strong>{i.place || i.name}</strong>
-						<span class="muted">{i.categoryLabel}</span>
-						<select name="dep-{i.id}" bind:value={deps[i.id]} aria-label="Département" required>
-							<option value="" disabled>Département ?</option>
-							{#each data.departments as d (d.code)}
-								<option value={d.code}>{d.code} {d.name}</option>
-							{/each}
-						</select>
-						{#if previewOk}
-							<span class="muted nowrap"
-								>{plural(form.alertPreview.counts[i.id] ?? 0, 'abonné', 'abonnés')}</span
+						<div class="pick-head">
+							<span class="pick-date">{i.day}</span>
+							<span class="pick-name"
+								><strong>{i.place || i.name}</strong>
+								<span class="muted">{i.categoryLabel}</span></span
 							>
-						{/if}
+							{#if previewOk}
+								<span class="pick-count"
+									>{plural(form.alertPreview.counts[i.id] ?? 0, 'abonné', 'abonnés')}</span
+								>
+							{/if}
+						</div>
+						<label class="pick-dep">
+							Département
+							<select name="dep-{i.id}" bind:value={deps[i.id]} required>
+								<option value="" disabled>À choisir</option>
+								{#each data.departments as d (d.code)}
+									<option value={d.code}>{d.code} {d.name}</option>
+								{/each}
+							</select>
+						</label>
 					</li>
 				{/each}
 			</ul>
@@ -986,6 +993,11 @@
 			width: 100vw;
 			padding: 1rem;
 		}
+		.alert-actions {
+			bottom: -1rem;
+			margin: auto -1rem -1rem;
+			padding: 0.75rem 1rem;
+		}
 		.fab {
 			right: 1rem;
 			bottom: 1rem;
@@ -1016,19 +1028,50 @@
 		padding: 0;
 	}
 	.picked li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem 0.9rem;
 		list-style: none;
-		padding: 0.35rem 0;
-		border-top: 1px solid var(--pico-muted-border-color);
+		padding: 0.875rem 0;
+		border-top: 1px solid var(--na-border);
 	}
-	.picked select {
-		width: auto;
-		margin: 0 0 0 auto;
-		padding-block: 0.3rem;
-		font-size: 0.9rem;
+	.pick-head {
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+	}
+	.pick-date {
+		flex: none;
+		min-width: 5.5rem;
+		white-space: nowrap;
+		color: var(--na-text-2);
+	}
+	.pick-name {
+		flex: 1;
+		min-width: 0;
+	}
+	.pick-name .muted {
+		margin-left: 0.4rem;
+	}
+	.pick-count {
+		flex: none;
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--na-primary);
+		white-space: nowrap;
+	}
+	.pick-dep {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 0.5rem 0 0;
+		padding-left: 6.25rem;
+		font-size: 0.875rem;
+		color: var(--na-muted);
+	}
+	.pick-dep select {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		padding-block: 0.35rem;
+		font-size: 0.9375rem;
 	}
 	.total {
 		margin: 0.25rem 0 0.75rem;
@@ -1041,6 +1084,12 @@
 		margin-bottom: 0.75rem;
 	}
 	.alert-actions {
+		position: sticky;
+		bottom: -1.25rem;
+		margin: auto -1.5rem -1.25rem;
+		padding: 0.875rem 1.5rem;
+		border-top: 1px solid var(--na-border);
+		background: #fff;
 		display: flex;
 		justify-content: flex-end;
 		align-items: center;
@@ -1062,5 +1111,10 @@
 	}
 	.error {
 		color: var(--na-target-red);
+	}
+	@media (max-width: 768px) {
+		.pick-dep {
+			padding-left: 0;
+		}
 	}
 </style>
