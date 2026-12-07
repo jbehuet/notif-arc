@@ -1,7 +1,9 @@
 <script>
+	import { enhance } from '$app/forms';
 	import { CATEGORIES } from '#lib/shared/categories.js';
 
-	let { data } = $props();
+	let { data, form } = $props();
+	let reading = $state(false);
 
 	const categories = CATEGORIES.filter((c) => !c.disabled);
 	const STATUS = {
@@ -40,14 +42,32 @@
 			<h1>Calendrier FFTA</h1>
 			<p class="sub">
 				Compétitions des {data.months} prochains mois sur ffta.fr, rapprochées des mandats CRNATA. Lecture
-				une fois par jour (le matin). Mode test : visible uniquement ici, aucun email envoyé.
+				manuelle, une par heure au plus. Mode test : visible uniquement ici, aucun email envoyé.
 			</p>
 		</div>
+		<form
+			method="POST"
+			action="?/read"
+			use:enhance={() => {
+				reading = true;
+				return async ({ update }) => {
+					await update({ reset: false });
+					reading = false;
+				};
+			}}
+		>
+			<button type="submit" class="na-btn-secondary" disabled={reading || Boolean(data.nextReadAt)}>
+				{reading ? 'Lecture de ffta.fr…' : 'Lire ffta.fr'}
+			</button>
+			{#if data.nextReadAt}
+				<small>Prochaine lecture possible à {data.nextReadAt}.</small>
+			{/if}
+		</form>
 	</div>
 
 	<div class="run" class:ko={data.fetchedAt && !data.complete} role="status">
 		{#if !data.fetchedAt}
-			<p>Pas encore de lecture : elle a lieu chaque matin.</p>
+			<p>Pas encore de lecture : cliquez sur « Lire ffta.fr ».</p>
 		{:else if data.complete}
 			<p>
 				Dernière lecture : <strong>{data.fetchedAt}</strong>, {plural(
@@ -63,6 +83,9 @@
 					? `Compétitions affichées : lecture complète du ${data.lastCompleteAt}, mise à jour avec ce qui a pu être lu.`
 					: 'Compétitions affichées : ce qui a pu être lu jusqu’ici.'}
 			</p>
+		{/if}
+		{#if form?.error && !form?.read}
+			<p class="hint">{form.error}</p>
 		{/if}
 	</div>
 
@@ -186,6 +209,21 @@
 	.sub {
 		margin: 0;
 		max-width: 44rem;
+		color: var(--na-muted);
+	}
+	.head form {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.25rem;
+		margin: 0;
+	}
+	.head button {
+		width: auto;
+		margin: 0;
+	}
+	.head small {
+		font-size: 0.8125rem;
 		color: var(--na-muted);
 	}
 	.run {
