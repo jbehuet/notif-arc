@@ -109,11 +109,6 @@
 		height: 4px;
 		background: var(--na-stripe);
 	}
-	.brand img {
-		padding: 3px;
-		border-radius: 50%;
-		background: #fff;
-	}
 	.inner {
 		max-width: 1200px;
 		margin: 0 auto;
