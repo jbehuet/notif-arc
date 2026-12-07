@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+	<!--
+		Logo NotifArc sans fond (fichier source). Version principale, avec fond blanc :
+		notif-arc-logo.svg.
+	-->
+	<title>NotifArc</title>
+	<defs>
+		<mask id="badge-gap">
+			<rect width="512" height="512" fill="#fff" />
+			<circle cx="365.5" cy="155" r="62" fill="#000" />
+		</mask>
+	</defs>
+	<g mask="url(#badge-gap)">
+		<circle cx="252.5" cy="266" r="124.5" fill="none" stroke="#13213c" stroke-width="29" />
+		<circle cx="252.5" cy="266" r="64" fill="none" stroke="#1d4f91" stroke-width="33" />
+		<circle cx="252.5" cy="266" r="22" fill="#e84b37" />
+	</g>
+	<circle cx="365.5" cy="155" r="55" fill="#e84b37" />
+	<path d="M355.5 129a10 10 0 0 1 20 0L370 158.5a4.5 4.5 0 0 1-9 0Z" fill="#fff" />
+	<circle cx="365.5" cy="178.5" r="9" fill="#fff" />
+</svg>
