@@ -1,11 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="97 58 364 364" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
 	<!--
 		Logo NotifArc, fichier source. Couleurs de la charte : bleu nuit #13213c, bleu #1d4f91,
-		rouge #e84b37. Cadrage resserré sur le cercle qui contient la cible et la pastille
-		(le logo est affiché dans un rond blanc). Images tirées de ce fichier (depuis static/) :
+		rouge #e84b37. Images tirées de ce fichier (depuis static/) :
 		rsvg-convert -w 512 -h 512 notif-arc-logo.svg -o notif-arc-logo-512.png
 		favicon.ico : rendus 16, 32 et 48 px réunis avec « convert »
-		apple-touch-icon.png : rendu 160 px centré sur fond blanc 180 px
+		apple-touch-icon.png : rendu 150 px centré sur fond blanc 180 px
 	-->
 	<title>NotifArc</title>
 	<defs>
