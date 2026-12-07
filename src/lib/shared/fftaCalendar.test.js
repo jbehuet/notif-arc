@@ -131,7 +131,7 @@ describe('fetchFftaCalendar', () => {
 		const q = new URL(urls[0]).searchParams;
 		expect(q.getAll('dep[]')).toEqual(Object.keys(FFTA_DEPARTMENTS));
 		expect(q.get('start')).toBe('2026-12-07');
-		expect(q.get('end')).toBe('2027-04-06');
+		expect(q.get('end')).toBe('2027-03-07');
 		expect(pauses).toEqual([2000]);
 	});
 

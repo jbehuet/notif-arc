@@ -206,7 +206,7 @@ export function mandateStatus(item, crnataHref) {
 }
 
 /** Période lue : les mandats sont publiés quelques semaines avant la compétition. */
-export const FFTA_DAYS = 120;
+export const FFTA_DAYS = 90;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
