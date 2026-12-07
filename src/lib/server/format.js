@@ -10,6 +10,14 @@ export function shortDateTime(ms) {
 	return `${day} à ${time}`;
 }
 
+/** « 03/12/2026 à 07:01 » */
+export function dateTime(ms) {
+	if (!ms) return '';
+	const d = new Date(ms);
+	const time = d.toLocaleTimeString('fr-FR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+	return `${d.toLocaleDateString('fr-FR', { timeZone: TZ })} à ${time}`;
+}
+
 /** « 03/12/2026 » */
 export function shortDate(ms) {
 	if (!ms) return '';

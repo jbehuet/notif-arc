@@ -44,6 +44,18 @@ describe('statistiques d’activité', () => {
 		expect(stats.trackingStart).toBe(NOW - 150 * DAY);
 	});
 
+	it('alertes cliquées (au moins un clic avant l’alerte suivante) et historique', () => {
+		// « a » : alerte J-10, clics J-2 et J-1, alertes J-0,5 et J-0,2 → 1 alerte cliquée sur 3.
+		const a = stats.bySubscriber.get('a@x.fr');
+		expect(a.alertsClicked).toBe(1);
+		expect(a.history).toHaveLength(5);
+		expect(a.history.filter((e) => e.type === 'click').map((e) => e.category)).toEqual([
+			'tir18m',
+			'nature'
+		]);
+		expect(stats.bySubscriber.get('e@x.fr').alertsClicked).toBe(0);
+	});
+
 	it('abonnés confirmés actifs sur 30 et 90 jours', () => {
 		expect(stats.active).toEqual({ confirmed: 3, d30: 1, d90: 2, inactive: 1 });
 	});

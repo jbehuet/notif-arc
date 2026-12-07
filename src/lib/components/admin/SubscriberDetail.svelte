@@ -8,28 +8,8 @@
 	 */
 	let { s, threshold, statusLabel, actions = [], busy = false, onclose } = $props();
 
+	const plural = (n, one, many) => (n > 1 ? many : one);
 	const cat = (slug) => CATEGORIES.find((c) => c.slug === slug);
-
-	// Historique, du plus récent au plus ancien (dates déjà formatées par le serveur).
-	const events = $derived(
-		[
-			s.anonymizedAt && { title: 'Anonymisé', date: s.anonymizedAt },
-			s.unsubscribedAt && { title: 'Désinscription', date: s.unsubscribedAt },
-			s.lastClickDate && {
-				title: 'Dernier clic',
-				extra: s.lastClickCategory ? ` sur un mandat ${s.lastClickCategory}` : '',
-				date: `${s.lastClickDate}, ${s.lastClick}`
-			},
-			s.lastAlert && {
-				title: `${s.alertsSinceClick} alerte${s.alertsSinceClick > 1 ? 's' : ''}`,
-				extra: `${s.alertsSinceClick > 1 ? ' reçues' : ' reçue'}${s.lastClickDate ? ' depuis' : ''}`,
-				date: `dernière le ${s.lastAlert}`
-			},
-			s.preferencesUpdatedAt && { title: 'Préférences modifiées', date: s.preferencesUpdatedAt },
-			s.confirmedAt && { title: 'Inscription confirmée', date: s.confirmedAt },
-			s.signedUpAt && { title: 'Inscription', date: s.signedUpAt, muted: true }
-		].filter(Boolean)
-	);
 
 	let panel;
 	$effect(() => {
@@ -62,20 +42,27 @@
 	<div class="body">
 		{#if s.status !== 'pending' && !s.anonymized}
 			<section>
-				<h3>Engagement</h3>
+				<h3>Engagement <small>({s.clicks} {plural(s.clicks, 'clic', 'clics')})</small></h3>
 				<div class="kpis">
-					<div class="kpi"><strong>{s.received}</strong><span>alertes reçues</span></div>
-					<div class="kpi"><strong>{s.clicks}</strong><span>clics</span></div>
 					<div class="kpi">
-						<strong>{s.alertsSinceClick}/{threshold}</strong><span>sans clic</span>
+						<strong>{s.received}</strong><span
+							>{plural(s.received, 'alerte reçue', 'alertes reçues')}</span
+						>
+					</div>
+					<div class="kpi">
+						<strong>{s.alertsClicked}</strong><span
+							>{plural(s.alertsClicked, 'alerte cliquée', 'alertes cliquées')}</span
+						>
+					</div>
+					<div class="kpi">
+						<strong>{s.alertsSinceClick}</strong><span
+							>{plural(s.alertsSinceClick, 'alerte sans clic', 'alertes sans clic')}</span
+						>
 					</div>
 				</div>
 				<div class="gauge">
 					<EngagementGauge value={s.alertsSinceClick} {threshold} size="lg" />
 				</div>
-				<p class="note">
-					Inactif après {threshold} alertes sans clic (réglable dans Paramètres).
-				</p>
 			</section>
 		{/if}
 
@@ -99,10 +86,10 @@
 
 		<section class="last">
 			<h3>Historique</h3>
-			{#if events.length}
+			{#if s.history.length}
 				<ul class="timeline">
-					{#each events as e (e.title)}
-						<li class:muted={e.muted}>
+					{#each s.history as e, i (i)}
+						<li class={e.type} class:muted={e.muted}>
 							<strong>{e.title}</strong>{e.extra ?? ''}
 							<span>{e.date}</span>
 						</li>
@@ -198,6 +185,12 @@
 	section.last {
 		border-bottom: 0;
 	}
+	h3 small {
+		font-family: var(--na-font);
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var(--na-muted);
+	}
 	h3 {
 		margin: 0 0 0.625rem;
 		color: var(--na-ink);
@@ -283,6 +276,12 @@
 		border-radius: 50%;
 		background: #fff;
 		border: 2px solid var(--na-primary);
+	}
+	.timeline li.click::before {
+		background: var(--na-primary);
+	}
+	.timeline li.alert::before {
+		border-color: var(--na-target-gold);
 	}
 	.timeline li.muted::before {
 		border-color: var(--na-border-strong);
