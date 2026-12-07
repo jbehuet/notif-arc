@@ -16,7 +16,7 @@ NotifArc envoie un email aux archers quand un nouveau mandat de compétition est
 
 ## Stack
 
-- SvelteKit 2 + Svelte 5 (syntaxes legacy et runes mélangées), JavaScript (pas de TypeScript), Pico CSS + SCSS.
+- SvelteKit 3 + Svelte 5 (syntaxes legacy et runes mélangées), JavaScript (pas de TypeScript), Pico CSS + SCSS.
 - Hébergement Netlify (`@sveltejs/adapter-netlify`), stockage Netlify Blobs, emails via l'API Resend.
 - Tâches planifiées Netlify (`netlify.toml`) : `check-crnata` toutes les 6 h, `clean-logs` chaque nuit.
 
@@ -41,7 +41,7 @@ npm run format     # prettier --write
 npm test           # vitest : store en mémoire et emails interceptés, aucun appel réel
 ```
 
-Le build a besoin des variables de `$env/static/private`. Sans accès aux secrets, utiliser des valeurs factices :
+Le build a besoin des variables obligatoires déclarées dans `src/env.js` (importées depuis `$app/env/private`). Sans accès aux secrets, utiliser des valeurs factices :
 
 ```bash
 NETLIFY_SITE_ID=x NETLIFY_AUTH_TOKEN=x RESEND_API_KEY=x RESEND_FROM=x SECRET_KEY=x \

@@ -1,9 +1,9 @@
 // « Vérifier maintenant » (admin) : lit crnata.fr comme la tâche planifiée, sans rien
 // enregistrer ni envoyer, et compare avec les mandats connus.
-import { CATEGORIES, CRNATA_URLS } from '$lib/shared/categories.js';
-import { EventsStore } from '$lib/shared/eventsStore.js';
-import { suspiciousResult } from '$lib/shared/monitor.js';
-import { scrapePaginated } from '$lib/shared/crnataScraper.js';
+import { CATEGORIES, CRNATA_URLS } from '#lib/shared/categories.js';
+import { EventsStore } from '#lib/shared/eventsStore.js';
+import { suspiciousResult } from '#lib/shared/monitor.js';
+import { scrapePaginated } from '#lib/shared/crnataScraper.js';
 
 /** Temps maximal de la vérification (les fonctions Netlify sont coupées vers 10 s). */
 export const VERIFY_BUDGET_MS = 8000;

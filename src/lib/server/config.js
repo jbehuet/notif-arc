@@ -1,13 +1,13 @@
-import { env } from '$env/dynamic/private';
-import { resolveRuntimeConfig } from '$lib/shared/runtimeConfig.js';
+import { BLOBS_STORE_NAME, EMAIL_MODE } from '$app/env/private';
+import { resolveRuntimeConfig } from '#lib/shared/runtimeConfig.js';
 
 // Contexte Netlify figé au moment du build (voir vite.config.js) : il n'est pas
 // disponible à l'exécution, et une preview ne doit jamais se croire en production.
 export const config = resolveRuntimeConfig({
 	context: import.meta.env.NETLIFY_CONTEXT,
 	// Preview « /preview » : store de la copie, figé au build.
-	storeName: import.meta.env.NOTIFARC_PREVIEW_STORE || env.BLOBS_STORE_NAME,
-	emailMode: env.EMAIL_MODE
+	storeName: import.meta.env.NOTIFARC_PREVIEW_STORE || BLOBS_STORE_NAME,
+	emailMode: EMAIL_MODE
 });
 
 export const PROD_URL = 'https://www.notif-arc.fr';

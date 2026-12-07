@@ -1,9 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { hashPassword, SESSION_COOKIE, verifySession } from '$lib/shared/adminAuth.js';
+import { hashPassword, SESSION_COOKIE, verifySession } from '#lib/shared/adminAuth.js';
 
 const env = vi.hoisted(() => ({}));
-vi.mock('$env/dynamic/private', () => ({ env }));
-vi.mock('$env/static/private', () => ({ SECRET_KEY: 'test-secret' }));
+vi.mock('$app/env/private', () => ({
+	get ADMIN_EMAIL() {
+		return env.ADMIN_EMAIL;
+	},
+	get ADMIN_PASSWORD_HASH() {
+		return env.ADMIN_PASSWORD_HASH;
+	},
+	SECRET_KEY: 'test-secret',
+	BLOBS_STORE_NAME: undefined,
+	EMAIL_MODE: undefined
+}));
 
 const { actions, load } = await import('./+page.server.js');
 

@@ -1,5 +1,5 @@
-import { Bucket } from '$lib/utils/bucket.js';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
 
 export const load = async ({ url }) => {
 	const token = url.searchParams.get('t') || '';

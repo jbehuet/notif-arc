@@ -1,5 +1,5 @@
-import { Bucket } from '$lib/utils/bucket.js';
-import { EventsStore } from '$lib/shared/eventsStore.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { EventsStore } from '#lib/shared/eventsStore.js';
 
 export const load = async () => {
 	const eventsStore = new EventsStore(Bucket());

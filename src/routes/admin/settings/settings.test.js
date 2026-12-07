@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { state, reset } from '$lib/testing/setup.js';
+import { state, reset } from '#lib/testing/setup.js';
 import { actions } from './+page.server.js';
 
 const post = (fields) => {

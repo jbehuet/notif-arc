@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMemoryStore } from '$lib/testing/memoryStore.js';
+import { createMemoryStore } from '#lib/testing/memoryStore.js';
 import { verifyCrnata } from './verifyCrnata.js';
 
 const listing = (items) =>

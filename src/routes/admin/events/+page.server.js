@@ -1,8 +1,8 @@
-import { Bucket } from '$lib/utils/bucket.js';
-import { EventsStore } from '$lib/shared/eventsStore.js';
-import { recentRuns } from '$lib/server/runs.js';
-import { shortDateTime } from '$lib/server/format.js';
-import { verifyCrnata } from '$lib/server/verifyCrnata.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { EventsStore } from '#lib/shared/eventsStore.js';
+import { recentRuns } from '#lib/server/runs.js';
+import { shortDateTime } from '#lib/server/format.js';
+import { verifyCrnata } from '#lib/server/verifyCrnata.js';
 
 export const load = async () => {
 	// Accès réservé : vérifié par src/hooks.server.js (session admin).

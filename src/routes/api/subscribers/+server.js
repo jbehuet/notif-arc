@@ -1,12 +1,12 @@
 import { error, json } from '@sveltejs/kit';
-import { StatsStore } from '$lib/shared/statsStore.js';
-import { APP_BASE_URL, RESEND_FROM, SECRET_KEY } from '$env/static/private';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { mailer } from '$lib/server/mailer.js';
-import { siteUrl } from '$lib/server/config.js';
-import { Bucket } from '$lib/utils/bucket.js';
-import { signToken } from '$lib/utils/tokens.js';
-import { confirmationEmail } from '$lib/shared/emailTemplates.js';
+import { StatsStore } from '#lib/shared/statsStore.js';
+import { APP_BASE_URL, RESEND_FROM, SECRET_KEY } from '$app/env/private';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { mailer } from '#lib/server/mailer.js';
+import { siteUrl } from '#lib/server/config.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { signToken } from '#lib/utils/tokens.js';
+import { confirmationEmail } from '#lib/shared/emailTemplates.js';
 
 export const PUT = async ({ request, url, locals }) => {
 	const body = await request.json().catch(() => ({}));

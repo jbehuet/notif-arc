@@ -1,6 +1,6 @@
 <script>
 	import { resolve } from '$app/paths';
-	import { APP_VERSION } from '$lib/shared/version.js';
+	import { APP_VERSION } from '#lib/shared/version.js';
 </script>
 
 <footer class="site-footer">

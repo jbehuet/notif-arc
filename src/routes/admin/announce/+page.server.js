@@ -1,14 +1,14 @@
 import crypto from 'node:crypto';
 import { fail } from '@sveltejs/kit';
-import { RESEND_FROM, APP_BASE_URL } from '$env/static/private';
-import { Bucket } from '$lib/utils/bucket.js';
-import { mailer } from '$lib/server/mailer.js';
-import { siteUrl } from '$lib/server/config.js';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { CATEGORIES, sanitizeCategories } from '$lib/shared/categories.js';
-import { announcementEmail } from '$lib/shared/emailTemplates.js';
-import { hasPlaceholder } from '$lib/shared/announceTemplate.js';
-import { shortDateTime } from '$lib/server/format.js';
+import { RESEND_FROM, APP_BASE_URL } from '$app/env/private';
+import { Bucket } from '#lib/utils/bucket.js';
+import { mailer } from '#lib/server/mailer.js';
+import { siteUrl } from '#lib/server/config.js';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { CATEGORIES, sanitizeCategories } from '#lib/shared/categories.js';
+import { announcementEmail } from '#lib/shared/emailTemplates.js';
+import { hasPlaceholder } from '#lib/shared/announceTemplate.js';
+import { shortDateTime } from '#lib/server/format.js';
 import {
 	CAMPAIGN_ID_RE,
 	listCampaigns,
@@ -16,7 +16,7 @@ import {
 	testProfile,
 	sendCampaign,
 	sendTest
-} from '$lib/server/announce.js';
+} from '#lib/server/announce.js';
 
 // Accès réservé : vérifié par src/hooks.server.js (session admin), actions comprises.
 

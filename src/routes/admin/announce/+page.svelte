@@ -1,7 +1,7 @@
 <script>
 	import { enhance } from '$app/forms';
-	import { CATEGORIES } from '$lib/shared/categories.js';
-	import { ANNOUNCE_TEMPLATE, hasPlaceholder } from '$lib/shared/announceTemplate.js';
+	import { CATEGORIES } from '#lib/shared/categories.js';
+	import { ANNOUNCE_TEMPLATE, hasPlaceholder } from '#lib/shared/announceTemplate.js';
 
 	let { data, form } = $props();
 

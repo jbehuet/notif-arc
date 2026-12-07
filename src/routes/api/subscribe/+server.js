@@ -1,14 +1,14 @@
 import { json } from '@sveltejs/kit';
-import { StatsStore } from '$lib/shared/statsStore.js';
-import { mailer } from '$lib/server/mailer.js';
-import { siteUrl } from '$lib/server/config.js';
-import { signToken } from '$lib/utils/tokens.js';
-import { Bucket } from '$lib/utils/bucket.js';
-import { SECRET_KEY, APP_BASE_URL, RESEND_FROM } from '$env/static/private';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { sanitizeCategories } from '$lib/shared/categories.js';
-import { sanitizeDepartments } from '$lib/shared/departments.js';
-import { confirmationEmail } from '$lib/shared/emailTemplates.js';
+import { StatsStore } from '#lib/shared/statsStore.js';
+import { mailer } from '#lib/server/mailer.js';
+import { siteUrl } from '#lib/server/config.js';
+import { signToken } from '#lib/utils/tokens.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { SECRET_KEY, APP_BASE_URL, RESEND_FROM } from '$app/env/private';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { sanitizeCategories } from '#lib/shared/categories.js';
+import { sanitizeDepartments } from '#lib/shared/departments.js';
+import { confirmationEmail } from '#lib/shared/emailTemplates.js';
 
 export const POST = async ({ request, url }) => {
 	const body = await request.json().catch(() => ({}));

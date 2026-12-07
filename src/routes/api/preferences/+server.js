@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
-import { Bucket } from '$lib/utils/bucket.js';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { sanitizeCategories } from '$lib/shared/categories.js';
-import { sanitizeDepartments } from '$lib/shared/departments.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { sanitizeCategories } from '#lib/shared/categories.js';
+import { sanitizeDepartments } from '#lib/shared/departments.js';
 
 export const POST = async ({ request }) => {
 	const body = await request.json().catch(() => ({}));

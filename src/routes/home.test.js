@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reset } from '$lib/testing/setup.js';
+import { reset } from '#lib/testing/setup.js';
 import { load } from './+page.server.js';
 
 describe('page d’accueil', () => {

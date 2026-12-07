@@ -1,5 +1,5 @@
 <script>
-	import { CATEGORIES } from '$lib/shared/categories.js';
+	import { CATEGORIES } from '#lib/shared/categories.js';
 	import EngagementGauge from './EngagementGauge.svelte';
 
 	/**

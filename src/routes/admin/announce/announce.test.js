@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { state, reset } from '$lib/testing/setup.js';
+import { state, reset } from '#lib/testing/setup.js';
 import { actions } from './+page.server.js';
-import { recipients } from '$lib/server/announce.js';
-import { ANNOUNCE_TEMPLATE } from '$lib/shared/announceTemplate.js';
+import { recipients } from '#lib/server/announce.js';
+import { ANNOUNCE_TEMPLATE } from '#lib/shared/announceTemplate.js';
 
 const SUBS = [
 	{ email: 'a@x.fr', status: 'confirmed', token: 'ta', categories: ['tir18m'] },

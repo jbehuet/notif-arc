@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { state, reset } from '$lib/testing/setup.js';
-import { signToken } from '$lib/utils/tokens.js';
+import { state, reset } from '#lib/testing/setup.js';
+import { signToken } from '#lib/utils/tokens.js';
 import { load } from './+page.server.js';
 
 const confirmUrl = (email) =>

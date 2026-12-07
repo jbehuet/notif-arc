@@ -1,8 +1,8 @@
 <script>
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { safeRedirectTarget } from '$lib/utils/redirect.js';
-	import Panel from '$lib/components/Panel.svelte';
+	import { safeRedirectTarget } from '#lib/utils/redirect.js';
+	import Panel from '#lib/components/Panel.svelte';
 
 	let to = '/';
 	let event;

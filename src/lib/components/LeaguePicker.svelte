@@ -1,5 +1,5 @@
 <script>
-	import { LEAGUES } from '$lib/shared/leagues.js';
+	import { LEAGUES } from '#lib/shared/leagues.js';
 
 	/**
 	 * Ligues cochées (slugs). Tant qu'une seule ligue est disponible, elle est cochée et

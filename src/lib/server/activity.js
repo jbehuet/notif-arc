@@ -1,4 +1,4 @@
-import { CLICKS_PREFIX, SENDS_PREFIX, parseClickKey } from '$lib/shared/activity.js';
+import { CLICKS_PREFIX, SENDS_PREFIX, parseClickKey } from '#lib/shared/activity.js';
 
 /** Clics enregistrés (clés « activity/clicks/… », sans lecture des contenus). */
 export async function loadClicks(store) {

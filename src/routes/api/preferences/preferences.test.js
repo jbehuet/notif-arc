@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { state, reset, jsonRequest } from '$lib/testing/setup.js';
+import { state, reset, jsonRequest } from '#lib/testing/setup.js';
 import { POST } from './+server.js';
 
 const user = { email: 'a@b.fr', status: 'confirmed', categories: ['tir18m'], token: 'tok' };

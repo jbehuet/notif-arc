@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
-import { StatsStore } from '$lib/shared/statsStore.js';
-import { Bucket } from '$lib/utils/bucket.js';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { sanitizeReason } from '$lib/shared/unsubscribeReasons.js';
+import { StatsStore } from '#lib/shared/statsStore.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { sanitizeReason } from '#lib/shared/unsubscribeReasons.js';
 
 // Une simple visite (GET) ne désinscrit plus : certains outils (antivirus, aperçus de
 // liens) ouvrent les liens des emails automatiquement. La désinscription se fait en POST :

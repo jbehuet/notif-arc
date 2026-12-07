@@ -1,5 +1,5 @@
 <script>
-	import Panel from '$lib/components/Panel.svelte';
+	import Panel from '#lib/components/Panel.svelte';
 </script>
 
 <svelte:head>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { state, reset, jsonRequest } from '$lib/testing/setup.js';
+import { state, reset, jsonRequest } from '#lib/testing/setup.js';
 import { DELETE } from './+server.js';
 
 const call = (body, admin = { email: 'admin@x.fr' }) =>
@@ -52,7 +52,7 @@ describe('PUT /api/subscribers', () => {
 	);
 
 	it('désinscription : date enregistrée et statistique du mois', async () => {
-		const { statsKey } = await import('$lib/shared/statsStore.js');
+		const { statsKey } = await import('#lib/shared/statsStore.js');
 		await put({ email: 'c@b.fr', status: 'unsubscribed' });
 		const [row] = state.store.read('subscribers.json');
 		expect(row.status).toBe('unsubscribed');

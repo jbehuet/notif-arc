@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, SettingsStore, retentionDays, sanitizeSettings } from './settings.js';
-import { createMemoryStore } from '$lib/testing/memoryStore.js';
+import { createMemoryStore } from '#lib/testing/memoryStore.js';
 
 describe('paramètres', () => {
 	it('valeurs par défaut', () => {

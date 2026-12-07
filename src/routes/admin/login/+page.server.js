@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { SESSION_COOKIE, SESSION_DURATION_S } from '$lib/shared/adminAuth.js';
-import { isAdminConfigured, login } from '$lib/server/adminAuth.js';
+import { SESSION_COOKIE, SESSION_DURATION_S } from '#lib/shared/adminAuth.js';
+import { isAdminConfigured, login } from '#lib/server/adminAuth.js';
 
 /** N'accepte que des chemins internes à l'admin comme destination après connexion. */
 function safeNext(next) {

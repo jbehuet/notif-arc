@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMemoryStore } from '$lib/testing/memoryStore.js';
+import { createMemoryStore } from '#lib/testing/memoryStore.js';
 import { StatsStore, TOP_LIMIT, applyIncrements, statsKey } from './statsStore.js';
 
 const DEC = Date.UTC(2026, 11, 5);

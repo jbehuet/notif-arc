@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { SESSION_COOKIE } from '$lib/shared/adminAuth.js';
+import { SESSION_COOKIE } from '#lib/shared/adminAuth.js';
 
 export const load = () => redirect(303, '/admin/subscribers');
 

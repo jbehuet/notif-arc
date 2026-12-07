@@ -1,13 +1,13 @@
-import { verifyToken, newManageToken } from '$lib/utils/tokens.js';
-import { StatsStore } from '$lib/shared/statsStore.js';
-import { mailer } from '$lib/server/mailer.js';
-import { siteUrl } from '$lib/server/config.js';
-import { Bucket } from '$lib/utils/bucket.js';
-import { welcomeEmail } from '$lib/shared/emailTemplates.js';
-import { RESEND_FROM, SECRET_KEY } from '$env/static/private';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { EventsStore } from '$lib/shared/eventsStore.js';
-import { sanitizeCategories } from '$lib/shared/categories.js';
+import { verifyToken, newManageToken } from '#lib/utils/tokens.js';
+import { StatsStore } from '#lib/shared/statsStore.js';
+import { mailer } from '#lib/server/mailer.js';
+import { siteUrl } from '#lib/server/config.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { welcomeEmail } from '#lib/shared/emailTemplates.js';
+import { RESEND_FROM, SECRET_KEY } from '$app/env/private';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { EventsStore } from '#lib/shared/eventsStore.js';
+import { sanitizeCategories } from '#lib/shared/categories.js';
 
 export const load = async ({ url }) => {
 	const v = verifyToken(url.searchParams.get('token') || '', SECRET_KEY);

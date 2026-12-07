@@ -1,7 +1,7 @@
 <script>
 	import { resolve } from '$app/paths';
-	import Panel from '$lib/components/Panel.svelte';
-	import { UNSUBSCRIBE_REASONS } from '$lib/shared/unsubscribeReasons.js';
+	import Panel from '#lib/components/Panel.svelte';
+	import { UNSUBSCRIBE_REASONS } from '#lib/shared/unsubscribeReasons.js';
 
 	let { data, form } = $props();
 

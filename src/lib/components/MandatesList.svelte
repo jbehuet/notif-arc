@@ -1,6 +1,6 @@
 <script>
-	import { CATEGORIES } from '$lib/shared/categories.js';
-	import { firstCategoryWithEvents, formatEvents } from '$lib/shared/eventFormat.js';
+	import { CATEGORIES } from '#lib/shared/categories.js';
+	import { firstCategoryWithEvents, formatEvents } from '#lib/shared/eventFormat.js';
 
 	/** @type {{ events: Record<string, any[]>, savedAt: string | null }} */
 	let { events, savedAt } = $props();

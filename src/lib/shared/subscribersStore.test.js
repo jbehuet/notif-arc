@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMemoryStore } from '$lib/testing/memoryStore.js';
+import { createMemoryStore } from '#lib/testing/memoryStore.js';
 import { SubscribersStore } from './subscribersStore.js';
 
 const sub = (i) => ({ email: `archer${i}@exemple.fr`, status: 'pending', categories: ['tir18m'] });

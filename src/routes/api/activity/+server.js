@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
-import { StatsStore } from '$lib/shared/statsStore.js';
-import { Bucket } from '$lib/utils/bucket.js';
-import { SubscribersStore } from '$lib/shared/subscribersStore.js';
-import { EventsStore } from '$lib/shared/eventsStore.js';
-import { activityId, clickKey, isActivityId } from '$lib/shared/activity.js';
-import { sanitizeCategories } from '$lib/shared/categories.js';
+import { StatsStore } from '#lib/shared/statsStore.js';
+import { Bucket } from '#lib/utils/bucket.js';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { EventsStore } from '#lib/shared/eventsStore.js';
+import { activityId, clickKey, isActivityId } from '#lib/shared/activity.js';
+import { sanitizeCategories } from '#lib/shared/categories.js';
 
 // Enregistre un clic sur un lien d'email (appelé par la page /r juste avant la redirection).
 // Réponse toujours 204 : rien n'indique si l'identifiant correspond à un abonné.

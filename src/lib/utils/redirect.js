@@ -1,4 +1,4 @@
-import { REDIRECT_DOMAINS } from '$lib/shared/redirectDomains.js';
+import { REDIRECT_DOMAINS } from '#lib/shared/redirectDomains.js';
 
 /**
  * @param {string} hostname
