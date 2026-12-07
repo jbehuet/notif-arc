@@ -8,7 +8,7 @@ import {
 	mandateStatus,
 	parseFftaPage
 } from '#lib/shared/fftaCalendar.js';
-import { parsePlace } from '#lib/shared/eventFormat.js';
+import { parseDates, parsePlace } from '#lib/shared/eventFormat.js';
 import {
 	fftaStaleDays,
 	fftaUpdatedAt,
@@ -76,13 +76,40 @@ export const load = async () => {
 				color: category?.color ?? null
 			};
 		});
+	// Synchronisation dans l'autre sens : mandats CRNATA à venir, dans la période importée,
+	// qu'aucune compétition ffta.fr ne retrouve (lieu ou date différents, compétition absente…).
+	const linked = new Set(items.map((i) => i.crnataHref).filter(Boolean));
+	const dated = items.filter((i) => i.dates);
+	const until = dated.reduce((max, i) => (i.dates.start > max ? i.dates.start : max), '');
+	const crnataOnly = [];
+	for (const [slug, list] of Object.entries(events)) {
+		if (!Array.isArray(list)) continue;
+		const category = CATEGORIES.find((c) => c.slug === slug);
+		for (const e of list) {
+			const d = parseDates(e.date);
+			if (!d || linked.has(e.href)) continue;
+			const start = new Date(d.start).toISOString().slice(0, 10);
+			if (start < today || !until || start > until) continue;
+			const place = parsePlace(e.title);
+			crnataOnly.push({
+				href: e.href,
+				start,
+				day: `${Number(d.days.split('–')[0])}${d.days.includes('–') ? `–${Number(d.days.split('–')[1])}` : ''} ${d.month}`,
+				place: place.dep ? `${place.city} (${place.dep})` : place.city,
+				categoryLabel: category?.label ?? slug,
+				color: category?.color ?? null
+			});
+		}
+	}
+	crnataOnly.sort((a, b) => a.start.localeCompare(b.start));
 	const updatedAt = fftaUpdatedAt(calendar);
 	return {
 		updatedAt: updatedAt ? shortDateTime(updatedAt) : null,
 		staleDays: fftaStaleDays(calendar),
 		// Liste ffta.fr de la ligue sur 4 mois, à ouvrir puis enregistrer depuis le navigateur.
 		openUrl: fftaUrl({ start: iso(Date.now()), end: iso(Date.now() + 120 * 86_400_000) }),
-		items
+		items,
+		crnataOnly
 	};
 };
 

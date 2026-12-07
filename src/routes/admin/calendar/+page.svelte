@@ -9,11 +9,12 @@
 	let importOpen = $state(data.staleDays !== null);
 
 	const categories = CATEGORIES.filter((c) => !c.disabled);
+	// Filtre « Synchronisation » : état du lien entre ffta.fr et CRNATA.
 	const STATUS = {
-		crnata: { label: 'Mandat CRNATA', short: 'Mandat CRNATA' },
-		ffta: { label: 'Mandat sur ffta.fr seulement', short: 'Mandat ffta.fr' },
-		waiting: { label: 'Pas encore de mandat', short: 'Pas de mandat' },
-		cancelled: { label: 'Annulée', short: 'Annulée' }
+		crnata: 'Liée à un mandat CRNATA',
+		ffta: 'Mandat ffta.fr absent de CRNATA',
+		waiting: 'Sans mandat',
+		cancelled: 'Annulées'
 	};
 
 	let discipline = $state('suivies');
@@ -41,11 +42,20 @@
 
 <div class="page">
 	<div class="head">
-		<h1>Calendrier FFTA</h1>
-		<p class="sub">
-			Compétitions à venir de la ligue publiées sur ffta.fr, rapprochées des mandats CRNATA.
-			{#if data.updatedAt}Mis à jour le {data.updatedAt}.{/if}
-		</p>
+		<div>
+			<h1>Calendrier FFTA</h1>
+			<p class="sub">
+				Compétitions à venir de la ligue publiées sur ffta.fr, rapprochées des mandats CRNATA.
+				{#if data.updatedAt}Mis à jour le {data.updatedAt}.{/if}
+			</p>
+		</div>
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers ffta.fr -->
+		<a
+			class="na-btn-secondary open-ffta"
+			href={data.openUrl}
+			target="_blank"
+			rel="external noopener">Voir sur ffta.fr</a
+		>
 	</div>
 
 	{#if data.staleDays !== null}
@@ -110,20 +120,20 @@
 	<div class="tiles">
 		<div class="tile"><span>Compétitions suivies</span><strong>{tracked.length}</strong></div>
 		<div class="tile">
-			<span><span class="dot crnata"></span>Mandat CRNATA</span><strong>{count('crnata')}</strong>
+			<span><span class="dot crnata"></span>Liées à CRNATA</span><strong>{count('crnata')}</strong>
 		</div>
-		<div class="tile">
-			<span><span class="dot ffta"></span>Mandat ffta.fr seulement</span><strong
+		<div class="tile" class:warn={count('ffta') > 0}>
+			<span><span class="dot ffta"></span>Mandat ffta.fr absent de CRNATA</span><strong
 				>{count('ffta')}</strong
 			>
 		</div>
-		<div class="tile">
-			<span><span class="dot waiting"></span>Pas encore de mandat</span><strong
-				>{count('waiting')}</strong
+		<div class="tile" class:warn={data.crnataOnly.length > 0}>
+			<span><span class="dot only"></span>CRNATA absent de ffta.fr</span><strong
+				>{data.crnataOnly.length}</strong
 			>
 		</div>
 		<div class="tile">
-			<span><span class="dot cancelled"></span>Annulées</span><strong>{count('cancelled')}</strong>
+			<span><span class="dot waiting"></span>Sans mandat</span><strong>{count('waiting')}</strong>
 		</div>
 	</div>
 
@@ -140,11 +150,11 @@
 				</select>
 			</label>
 			<label>
-				Mandat
+				Synchronisation
 				<select bind:value={status}>
-					<option value="all">Tous</option>
-					{#each Object.entries(STATUS) as [key, s] (key)}
-						<option value={key}>{s.label}</option>
+					<option value="all">Toutes</option>
+					{#each Object.entries(STATUS) as [key, label] (key)}
+						<option value={key}>{label}</option>
 					{/each}
 				</select>
 			</label>
@@ -156,7 +166,8 @@
 						<th scope="col">Dates</th>
 						<th scope="col">Compétition</th>
 						<th scope="col" class="hide-sm">Discipline</th>
-						<th scope="col">Mandat</th>
+						<th scope="col">CRNATA</th>
+						<th scope="col">Mandat ffta.fr</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -175,17 +186,28 @@
 									></span>{/if}{i.categoryLabel ?? i.discipline}
 							</td>
 							<td>
-								<span class="badge {i.status}">{STATUS[i.status].short}</span>
-								{#if i.status === 'crnata'}
+								{#if i.status === 'cancelled'}
+									<span class="badge cancelled">Annulée</span>
+								{:else if i.crnataHref}
 									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
-									<a class="small" href={i.crnataHref} target="_blank" rel="external noopener"
-										>Voir</a
+									<a
+										class="badge crnata"
+										href={i.crnataHref}
+										target="_blank"
+										rel="external noopener">Lié</a
 									>
-								{:else if i.status === 'ffta'}
+								{:else if i.mandateUrl}
+									<span class="badge ffta">Absent</span>
+								{:else}
+									<span class="none">-</span>
+								{/if}
+							</td>
+							<td>
+								{#if i.mandateUrl}
 									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- PDF sur ffta.fr -->
-									<a class="small" href={i.mandateUrl} target="_blank" rel="external noopener"
-										>PDF</a
-									>
+									<a href={i.mandateUrl} target="_blank" rel="external noopener">PDF</a>
+								{:else}
+									<span class="none">-</span>
 								{/if}
 							</td>
 						</tr>
@@ -197,11 +219,33 @@
 			<p class="empty">Aucune compétition pour ces filtres.</p>
 		{/if}
 		<p class="foot">
-			« Mandat ffta.fr seulement » : le mandat est sur ffta.fr mais n’a pas été retrouvé sur
-			crnata.fr (pas encore publié par la ligue, ou lieu écrit différemment). Le rapprochement se
-			fait par discipline, date de début et lieu.
+			« Lié » : mandat CRNATA retrouvé (même discipline, date de début et lieu). « Absent » : le
+			mandat est sur ffta.fr mais pas encore sur crnata.fr, ou le lieu est écrit différemment.
 		</p>
 	</section>
+
+	{#if data.crnataOnly.length}
+		<section class="box">
+			<h2 class="box-title">Mandats CRNATA absents de ffta.fr</h2>
+			<p class="box-sub">
+				Mandats à venir sur crnata.fr, dans la période importée, qu’aucune compétition ffta.fr ne
+				retrouve : lieu ou date écrits différemment, ou compétition pas encore sur ffta.fr.
+			</p>
+			<ul class="only-list">
+				{#each data.crnataOnly as e (e.href)}
+					<li>
+						<span class="nowrap">{e.day}</span>
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
+						<a href={e.href} target="_blank" rel="external noopener">{e.place}</a>
+						<span class="muted">
+							{#if e.color}<span class="cat-dot" style="background: {e.color}"
+								></span>{/if}{e.categoryLabel}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 </div>
 
 <style>
@@ -211,7 +255,16 @@
 		gap: 1.25rem;
 	}
 	.head {
-		display: block;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.open-ffta {
+		width: auto;
+		margin: 0;
+		text-decoration: none;
 	}
 	h1 {
 		margin: 0 0 0.25rem;
@@ -340,6 +393,59 @@
 	}
 	.dot.ffta {
 		background: var(--na-primary);
+	}
+	.dot.only {
+		background: #6b4fa0;
+	}
+	.tile.warn {
+		border-color: #ecd3a6;
+		background: #fffaf0;
+	}
+	.none {
+		color: var(--na-muted);
+	}
+	a.badge {
+		text-decoration: none;
+	}
+	a.badge:hover {
+		text-decoration: underline;
+	}
+	.box-title {
+		margin: 0;
+		padding: 1rem 1.25rem 0;
+		font-family: var(--na-font-title);
+		font-size: 1.125rem;
+		font-weight: 600;
+		color: var(--na-ink);
+	}
+	.box-sub {
+		margin: 0.25rem 0 0;
+		padding: 0 1.25rem 0.75rem;
+		border-bottom: 1px solid var(--na-border);
+		font-size: 0.875rem;
+		color: var(--na-muted);
+	}
+	.only-list {
+		margin: 0;
+		padding: 0;
+	}
+	.only-list li {
+		list-style: none;
+		display: grid;
+		grid-template-columns: 7rem minmax(0, 1fr) auto;
+		gap: 1rem;
+		margin: 0;
+		padding: 0.625rem 1.25rem;
+		border-bottom: 1px solid #eef1f6;
+		font-size: 0.9375rem;
+	}
+	.only-list a {
+		font-weight: 600;
+		color: var(--na-ink);
+	}
+	.muted {
+		color: var(--na-muted);
+		font-size: 0.875rem;
 	}
 	.dot.waiting {
 		background: #c98a1b;
