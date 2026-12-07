@@ -34,7 +34,7 @@
 </script>
 
 <svelte:head>
-	<title>Calendrier FFTA · Admin NotifArc</title>
+	<title>Calendrier FFTA - Admin NotifArc</title>
 </svelte:head>
 
 <div class="page">

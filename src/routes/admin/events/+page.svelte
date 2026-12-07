@@ -49,7 +49,7 @@
 </script>
 
 <svelte:head>
-	<title>Mandats - Admin NotifArc</title>
+	<title>Mandats CRNATA - Admin NotifArc</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -57,7 +57,7 @@
 	<div class="main">
 		<div class="head">
 			<div>
-				<h1>Mandats</h1>
+				<h1>Mandats CRNATA</h1>
 				<p class="sub">
 					Source : crnata.fr{#if data.savedAt}, mis à jour le {data.savedAt}{/if}
 				</p>
