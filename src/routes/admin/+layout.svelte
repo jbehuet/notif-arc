@@ -14,13 +14,24 @@
 		});
 	}
 
+	// Rubriques ; « sub » : onglets secondaires affichés en haut de la rubrique.
 	const links = [
 		{ href: '/admin/subscribers', label: 'Abonnés' },
-		{ href: '/admin/events', label: 'Mandats' },
-		{ href: '/admin/activity', label: 'Activité' },
+		{
+			href: '/admin/events',
+			label: 'Mandats',
+			sub: [
+				{ href: '/admin/events', label: 'Mandats CRNATA' },
+				{ href: '/admin/calendar', label: 'Calendrier FFTA' }
+			]
+		},
+		{ href: '/admin/activity', label: 'Statistiques' },
 		{ href: '/admin/announce', label: 'Messages' },
 		{ href: '/admin/settings', label: 'Paramètres' }
 	];
+	const isIn = (href) => page.url.pathname.startsWith(href);
+	const inSection = (l) => (l.sub ?? [l]).some((s) => isIn(s.href));
+	const section = $derived(links.find(inSection));
 </script>
 
 <div class="admin">
@@ -34,10 +45,7 @@
 				</a>
 				<nav aria-label="Administration" use:showActive>
 					{#each links as l (l.href)}
-						<a
-							href={resolve(l.href)}
-							aria-current={page.url.pathname.startsWith(l.href) ? 'page' : undefined}>{l.label}</a
-						>
+						<a href={resolve(l.href)} aria-current={inSection(l) ? 'page' : undefined}>{l.label}</a>
 					{/each}
 				</nav>
 				<form method="POST" action={resolve('/admin/logout')}>
@@ -62,6 +70,13 @@
 			</div>
 		{/if}
 		<main class="admin-main">
+			{#if section?.sub}
+				<nav class="subnav" aria-label={section.label}>
+					{#each section.sub as s (s.href)}
+						<a href={resolve(s.href)} aria-current={isIn(s.href) ? 'page' : undefined}>{s.label}</a>
+					{/each}
+				</nav>
+			{/if}
 			{@render children()}
 		</main>
 	{:else}
@@ -98,7 +113,22 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem 1.75rem;
+		gap: 0.75rem 1.5rem;
+	}
+	@media (min-width: 721px) {
+		/* Une seule ligne : logo, onglets, déconnexion. */
+		.inner {
+			flex-wrap: nowrap;
+		}
+		/* Écran moyen : les onglets défilent plutôt que de pousser la déconnexion. */
+		nav {
+			min-width: 0;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		nav a {
+			flex: 0 0 auto;
+		}
 	}
 	.brand {
 		display: flex;
@@ -131,7 +161,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 2.75rem;
-		padding: 0 0.875rem;
+		padding: 0 0.75rem;
 		border-radius: 6px;
 		color: #c7d0de;
 		font-size: 0.9375rem;
@@ -194,6 +224,36 @@
 			width: 20px;
 			height: 20px;
 		}
+	}
+	/* Onglets secondaires d'une rubrique (ex. Mandats CRNATA / Calendrier FFTA). */
+	.subnav {
+		display: flex;
+		gap: 0.25rem;
+		width: fit-content;
+		max-width: 100%;
+		margin: 0 0 1.5rem;
+		padding: 0.25rem;
+		border: 1px solid var(--na-border);
+		border-radius: 8px;
+		background: #fff;
+		overflow-x: auto;
+	}
+	.subnav a {
+		flex: 0 0 auto;
+		padding: 0.4rem 0.875rem;
+		border-radius: 6px;
+		color: var(--na-text-2);
+		font-size: 0.9375rem;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.subnav a:hover {
+		color: var(--na-ink);
+	}
+	.subnav a[aria-current='page'] {
+		background: var(--na-primary);
+		color: #fff;
+		font-weight: 600;
 	}
 	.admin-main {
 		max-width: 1200px;

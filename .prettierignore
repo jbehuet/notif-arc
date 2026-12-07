@@ -7,3 +7,6 @@ bun.lockb
 
 # Miscellaneous
 /static/
+
+# Pages ffta.fr enregistrées (tests), gardées telles quelles
+src/lib/testing/fixtures/
