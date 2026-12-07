@@ -321,7 +321,8 @@ export function alertSubject(sections) {
  * Alerte : nouveaux mandats détaillés, déjà connus résumés en une ligne.
  * @param {{
  *   baseUrl: string, token: string, categories: string[],
- *   changed: string[], newEvents: Record<string, any[]>, knownEvents: Record<string, any[]>
+ *   changed: string[], newEvents: Record<string, any[]>, knownEvents: Record<string, any[]>,
+ *   source?: string | null
  * }} p `categories` : disciplines de l'abonné ; `changed` : celles à présenter.
  */
 export function alertEmail({
@@ -331,7 +332,8 @@ export function alertEmail({
 	departments,
 	changed,
 	newEvents,
-	knownEvents
+	knownEvents,
+	source = null
 }) {
 	const id = activityId(token);
 	const sections = sanitizeCategories(changed)
@@ -345,7 +347,10 @@ export function alertEmail({
 
 	const subject = alertSubject(sections);
 	const title = n === 1 ? 'Nouveau mandat' : `${n} nouveaux mandats`;
-	const intro = `${plural(n, 'Publié', 'Publiés')} sur ${LEAGUE.source} pour la ligue ${LEAGUE.label}.`;
+	// `source` : autre site que celui de la ligue (mandat sur ffta.fr, pas encore sur CRNATA).
+	const intro = source
+		? `${plural(n, 'Publié', 'Publiés')} sur ${source} pour la ligue ${LEAGUE.label}, pas encore sur ${LEAGUE.source}.`
+		: `${plural(n, 'Publié', 'Publiés')} sur ${LEAGUE.source} pour la ligue ${LEAGUE.label}.`;
 	const listUrl = `${baseUrl}/#mandats`;
 
 	const knownLine = (s) =>

@@ -45,6 +45,29 @@
 		document.getElementById('absentes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	}
 	const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+
+	// Alerte manuelle : mandats ffta.fr absents de CRNATA, choisis dans la liste.
+	let picked = $state([]);
+	let deps = $state({});
+	let showMail = $state(false);
+	let sending = $state(false);
+	const pickedItems = $derived(
+		picked.map((id) => data.items.find((i) => i.id === id)).filter(Boolean)
+	);
+	// L'aperçu ne vaut que pour la sélection et les départements du moment.
+	const selectionKey = $derived(JSON.stringify(pickedItems.map((i) => [i.id, deps[i.id]])));
+	let previewKey = $state('');
+	const previewOk = $derived(Boolean(form?.alertPreview) && previewKey === selectionKey);
+	function togglePick(i, on) {
+		if (on && !picked.includes(i.id)) {
+			picked = [...picked, i.id];
+			deps[i.id] ??= i.depGuess;
+		} else if (!on) picked = picked.filter((id) => id !== i.id);
+	}
+	function clearPick() {
+		picked = [];
+		showMail = false;
+	}
 </script>
 
 <svelte:head>
@@ -274,8 +297,24 @@
 											>
 										</form>
 									{/if}
+								{:else if i.alerted}
+									<span
+										class="badge alerted"
+										title="Alerte envoyée à {plural(i.alerted.recipients, 'abonné', 'abonnés')}"
+										>Alerté le {i.alerted.when}</span
+									>
 								{:else if i.mandateUrl}
 									<span class="badge ffta">Absent</span>
+									{#if i.alertable}
+										<label class="pick">
+											<input
+												type="checkbox"
+												checked={picked.includes(i.id)}
+												onchange={(e) => togglePick(i, e.currentTarget.checked)}
+											/>
+											Alerter
+										</label>
+									{/if}
 								{:else}
 									<span class="none">-</span>
 								{/if}
@@ -301,6 +340,90 @@
 			mandat est sur ffta.fr mais pas encore sur crnata.fr, ou le lieu est écrit différemment.
 		</p>
 	</section>
+
+	{#if form?.alertMessage}
+		<p class="ok" role="status">{form.alertMessage}</p>
+	{/if}
+
+	{#if pickedItems.length}
+		<form
+			class="alert-bar"
+			method="POST"
+			action="?/alertPreview"
+			use:enhance={({ action }) => {
+				const send = action.search.includes('/alert') && !action.search.includes('Preview');
+				const key = selectionKey;
+				sending = true;
+				return async ({ result, update }) => {
+					sending = false;
+					if (result.type === 'success' && !send) previewKey = key;
+					if (result.type === 'success' && send) clearPick();
+					await update({ reset: false });
+				};
+			}}
+		>
+			<input type="hidden" name="runId" value={data.alertFormId} />
+			<div class="alert-head">
+				<h2>Alerter les abonnés ({pickedItems.length})</h2>
+				<button type="button" class="linkish" onclick={clearPick}>Annuler</button>
+			</div>
+			<ul class="picked">
+				{#each pickedItems as i (i.id)}
+					<li>
+						<input type="hidden" name="ids" value={i.id} />
+						<span class="nowrap">{i.day}</span>
+						<strong>{i.place || i.name}</strong>
+						<span class="muted">{i.categoryLabel}</span>
+						<select name="dep-{i.id}" bind:value={deps[i.id]} aria-label="Département" required>
+							<option value="" disabled>Département ?</option>
+							{#each data.departments as d (d.code)}
+								<option value={d.code}>{d.code} {d.name}</option>
+							{/each}
+						</select>
+						{#if previewOk}
+							<span class="muted nowrap"
+								>{plural(form.alertPreview.counts[i.id] ?? 0, 'abonné', 'abonnés')}</span
+							>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+			{#if form?.alertError}
+				<p class="error" role="alert">{form.alertError}</p>
+			{/if}
+			{#if previewOk}
+				<p class="total">
+					<strong>{plural(form.alertPreview.total, 'abonné', 'abonnés')}</strong>
+					{form.alertPreview.total > 1 ? 'recevront' : 'recevra'} un seul email pour {pickedItems.length >
+					1
+						? 'ces mandats'
+						: 'ce mandat'}.
+					<button type="button" class="linkish" onclick={() => (showMail = !showMail)}
+						>{showMail ? 'Masquer l’email' : 'Voir l’email'}</button
+					>
+				</p>
+				{#if showMail}
+					<iframe title="Aperçu de l’alerte" srcdoc={form.alertPreview.html}></iframe>
+				{/if}
+				<div class="alert-actions">
+					<label class="confirm">
+						<input type="checkbox" name="confirm" required />
+						Je confirme l’envoi
+					</label>
+					<button
+						type="submit"
+						formaction="?/alert"
+						disabled={sending || form.alertPreview.total === 0}
+						aria-busy={sending}>Envoyer l’alerte</button
+					>
+				</div>
+			{:else}
+				<div class="alert-actions">
+					<button type="submit" disabled={sending} aria-busy={sending}>Aperçu</button>
+				</div>
+			{/if}
+		</form>
+	{/if}
 </div>
 
 <style>
@@ -735,5 +858,98 @@
 		td {
 			padding: 0.625rem 0.75rem;
 		}
+	}
+
+	.badge.alerted {
+		background: #e7f0fb;
+		color: var(--na-primary);
+		white-space: nowrap;
+	}
+	.pick {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		margin: 0 0 0 0.5rem;
+		font-size: 0.85rem;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.pick input {
+		margin: 0;
+	}
+	.alert-bar {
+		position: sticky;
+		bottom: 0.75rem;
+		z-index: 5;
+		max-height: 75vh;
+		overflow: auto;
+		margin: 1rem 0 0;
+		padding: 1rem 1.25rem;
+		background: #fff;
+		border: 2px solid var(--na-primary);
+		border-radius: 8px;
+		box-shadow: 0 8px 24px rgb(19 33 60 / 0.18);
+	}
+	.alert-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+	.alert-head h2 {
+		margin: 0;
+		font-size: 1.05rem;
+		color: var(--na-ink);
+	}
+	.picked {
+		margin: 0.75rem 0;
+		padding: 0;
+	}
+	.picked li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem 0.9rem;
+		list-style: none;
+		padding: 0.35rem 0;
+		border-top: 1px solid var(--pico-muted-border-color);
+	}
+	.picked select {
+		width: auto;
+		margin: 0 0 0 auto;
+		padding-block: 0.3rem;
+		font-size: 0.9rem;
+	}
+	.total {
+		margin: 0.25rem 0 0.75rem;
+	}
+	.alert-bar iframe {
+		width: 100%;
+		height: 420px;
+		border: 1px solid var(--pico-muted-border-color);
+		border-radius: 6px;
+		margin-bottom: 0.75rem;
+	}
+	.alert-actions {
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		gap: 1rem;
+	}
+	.alert-actions button {
+		width: auto;
+		margin: 0;
+	}
+	.confirm {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin: 0;
+	}
+	.ok {
+		color: #1e7a3c;
+		font-weight: 600;
+	}
+	.error {
+		color: var(--na-target-red);
 	}
 </style>

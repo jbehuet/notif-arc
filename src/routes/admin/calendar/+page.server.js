@@ -19,6 +19,24 @@ import {
 	setFftaLink
 } from '#lib/shared/fftaStore.js';
 import { shortDateTime } from '#lib/server/format.js';
+import crypto from 'node:crypto';
+import { RESEND_FROM, APP_BASE_URL } from '$app/env/private';
+import { mailer } from '#lib/server/mailer.js';
+import { siteUrl } from '#lib/server/config.js';
+import { testProfile } from '#lib/server/announce.js';
+import { SubscribersStore } from '#lib/shared/subscribersStore.js';
+import { DEPARTMENTS } from '#lib/shared/departments.js';
+import { guessDepartment, readFftaAlerts } from '#lib/shared/fftaAlerts.js';
+import {
+	ALERT_RUN_ID_RE,
+	alertRunExists,
+	ALERTABLE_CATEGORIES,
+	alertTargets,
+	countByMandate,
+	eventsByCategory,
+	fftaAlertEmail,
+	sendFftaAlert
+} from '#lib/server/fftaAlert.js';
 
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 3 * 1024 * 1024;
@@ -71,10 +89,11 @@ function dayLabel(dates) {
 export const load = async () => {
 	// Accès réservé : vérifié par src/hooks.server.js (session admin).
 	const store = Bucket();
-	const [calendar, events, links] = await Promise.all([
+	const [calendar, events, links, alerts] = await Promise.all([
 		readFftaCalendar(store),
 		new EventsStore(store).get(),
-		readFftaLinks(store)
+		readFftaLinks(store),
+		readFftaAlerts(store)
 	]);
 	// Liens manuels d'abord : identifiant ffta.fr → mandat CRNATA.
 	const manualById = new Map(Object.entries(links).map(([href, id]) => [id, href]));
@@ -94,13 +113,26 @@ export const load = async () => {
 			const auto = manual ? null : findCrnataMandate(i, events);
 			const crnataHref = manual ?? (auto && !manualHrefs.has(auto) ? auto : null);
 			const category = CATEGORIES.find((c) => c.slug === i.category);
+			const status = mandateStatus(i, crnataHref);
+			const alert = alerts[i.id];
 			return {
 				...i,
 				dep: i.dep || (crnataHref ? parsePlace(titles.get(crnataHref)).dep : ''),
+				// Alerte manuelle : mandat ffta.fr absent de CRNATA, à venir, discipline suivie.
+				alerted: alert
+					? { when: shortDateTime(alert.sentAt), recipients: alert.recipients ?? 0 }
+					: null,
+				alertable:
+					!alert &&
+					status === 'ffta' &&
+					Boolean(i.dates) &&
+					i.dates.start >= today &&
+					ALERTABLE_CATEGORIES.includes(i.category),
+				depGuess: guessDepartment(i, events),
 				day: dayLabel(i.dates) || i.dateText,
 				crnataHref,
 				manualLink: Boolean(manual),
-				status: mandateStatus(i, crnataHref),
+				status,
 				categoryLabel: category?.label ?? null,
 				color: category?.color ?? null
 			};
@@ -158,11 +190,110 @@ export const load = async () => {
 		// Liste ffta.fr de la ligue sur 4 mois, à ouvrir puis enregistrer depuis le navigateur.
 		openUrl: fftaUrl({ start: iso(Date.now()), end: iso(Date.now() + 120 * 86_400_000) }),
 		items,
-		crnataOnly
+		crnataOnly,
+		departments: DEPARTMENTS.map((d) => ({ code: d.code, name: d.name })),
+		alertFormId: crypto.randomUUID()
 	};
 };
 
+/**
+ * Mandats choisis pour une alerte, vérifiés : compétition importée, mandat ffta.fr,
+ * absente de CRNATA, à venir, pas encore alertée, département choisi.
+ */
+async function readSelection(form, store) {
+	const ids = [...new Set(form.getAll('ids').map(String))];
+	if (ids.length === 0) return { error: 'Choisissez au moins un mandat.' };
+	if (ids.length > 10) return { error: '10 mandats au plus par alerte.' };
+	const [calendar, events, links, alerts] = await Promise.all([
+		readFftaCalendar(store),
+		new EventsStore(store).get(),
+		readFftaLinks(store),
+		readFftaAlerts(store)
+	]);
+	const linkedIds = new Set(Object.values(links));
+	const codes = new Set(DEPARTMENTS.map((d) => d.code));
+	const today = new Date().toISOString().slice(0, 10);
+	const selection = [];
+	for (const id of ids) {
+		const item = calendar?.items?.find((i) => i.id === id);
+		const ok =
+			item &&
+			!item.cancelled &&
+			item.mandateUrl &&
+			item.dates?.start >= today &&
+			ALERTABLE_CATEGORIES.includes(item.category) &&
+			!linkedIds.has(id) &&
+			!findCrnataMandate(item, events);
+		if (!ok)
+			return { error: 'Un des mandats n’est plus à alerter (déjà sur CRNATA, passé ou annulé).' };
+		if (alerts[id]) return { error: `${item.place || item.name} a déjà été alerté.` };
+		const dep = String(form.get(`dep-${id}`) ?? '');
+		if (!codes.has(dep))
+			return { error: `Choisissez le département de ${item.place || item.name}.` };
+		selection.push({ item, dep });
+	}
+	return { selection, events };
+}
+
 export const actions = {
+	// Aperçu de l'alerte et nombre d'abonnés concernés, avant l'envoi.
+	alertPreview: async ({ request, url, locals }) => {
+		const store = Bucket();
+		const form = await request.formData();
+		const { error, selection, events } = await readSelection(form, store);
+		if (error) return fail(400, { alertError: error });
+		const subscribers = await new SubscribersStore(store).list();
+		const newByCat = eventsByCategory(selection);
+		const targets = alertTargets(subscribers, newByCat, events);
+		const counts = countByMandate(selection, targets);
+		// Aperçu : tous les mandats choisis (toutes disciplines, tous départements), avec le
+		// jeton de l'administrateur s'il est abonné (liens actifs), sinon un exemple.
+		const { token } = testProfile(subscribers, locals.admin?.email);
+		const [preview] = alertTargets(
+			[{ token, status: 'confirmed', categories: ALERTABLE_CATEGORIES }],
+			newByCat,
+			events
+		);
+		return {
+			alertPreview: {
+				total: targets.length,
+				counts,
+				html: preview ? fftaAlertEmail(siteUrl(url, APP_BASE_URL), preview).html : ''
+			}
+		};
+	},
+
+	// Envoi de l'alerte (confirmation obligatoire).
+	alert: async ({ request, url }) => {
+		const store = Bucket();
+		const form = await request.formData();
+		const runId = String(form.get('runId') ?? '');
+		if (!ALERT_RUN_ID_RE.test(runId))
+			return fail(400, { alertError: 'Formulaire expiré, rechargez la page.' });
+		if (form.get('confirm') !== 'on')
+			return fail(400, { alertError: 'Cochez la case de confirmation avant l’envoi.' });
+		if (await alertRunExists(store, runId))
+			return { alertMessage: 'Cette alerte a déjà été envoyée.' };
+		const { error, selection, events } = await readSelection(form, store);
+		if (error) return fail(400, { alertError: error });
+		const subscribers = await new SubscribersStore(store).list();
+		const result = await sendFftaAlert({
+			store,
+			mailer,
+			from: RESEND_FROM,
+			baseUrl: siteUrl(url, APP_BASE_URL),
+			runId,
+			selection,
+			subscribers,
+			crnata: events
+		});
+		if (result.already) return { alertMessage: 'Cette alerte a déjà été envoyée.' };
+		const { sent, recipients } = result.run;
+		return result.ok
+			? { alertMessage: `Alerte envoyée à ${sent} abonné${sent > 1 ? 's' : ''}.` }
+			: fail(502, { alertError: `Envoi incomplet : ${sent} sur ${recipients}.` });
+	},
+
 	// Rapprochement manuel : lie un mandat CRNATA à une compétition ffta.fr.
 	link: async ({ request }) => {
 		const form = await request.formData();

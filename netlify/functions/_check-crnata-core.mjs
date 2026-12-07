@@ -11,6 +11,7 @@ import { SubscribersStore } from '../../src/lib/shared/subscribersStore.js';
 import { EventsStore } from '../../src/lib/shared/eventsStore.js';
 import { LogsStore } from '../../src/lib/shared/logsStore.js';
 import { scrapePaginated } from '../../src/lib/shared/crnataScraper.js';
+import { absorbAlerted } from '../../src/lib/shared/fftaAlerts.js';
 
 import { resolveRuntimeConfig } from '../../src/lib/shared/runtimeConfig.js';
 import { createMailer } from '../../src/lib/shared/mailer.js';
@@ -193,6 +194,25 @@ export async function runCheck({ dryRun = false }) {
 			log.traces.push(`${ts} - Erreur [${category}] : ${message}`);
 		}
 	});
+
+	// Mandats déjà alertés à la main depuis ffta.fr (avant leur publication sur CRNATA) :
+	// pas de seconde alerte, ils comptent parmi les mandats connus.
+	try {
+		const { fresh, absorbed } = await absorbAlerted(STORE, newEventsByCategories, { dryRun });
+		for (const { category, event, alert } of absorbed) {
+			newEventsByCategories[category] = fresh[category];
+			knowEventsByCategories[category] = [...(knowEventsByCategories[category] || []), event];
+			const msg = `Mandat [${category}] ${event.title} déjà alerté depuis ffta.fr (${alert.place}) : pas de nouvel envoi`;
+			console.log(msg);
+			log.traces.push(`${ts} - ${msg}`);
+		}
+	} catch (e) {
+		// Sans la liste des alertes ffta.fr, on préfère ne rien envoyer qu'alerter deux fois.
+		const message = `Alertes ffta.fr illisibles : ${String(e?.message ?? e).slice(0, 200)}`;
+		console.error(message);
+		log.traces.push(`${ts} - Erreur [_run] : ${message}`);
+		throw e;
+	}
 
 	if (!dryRun) {
 		await notifyAdmin(STORE, failures);

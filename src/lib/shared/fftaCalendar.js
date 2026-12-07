@@ -104,6 +104,14 @@ const absolute = (href) => {
 		return '';
 	}
 };
+/** Département d'un code postal de la ligue (« 33460 » → « 33 »), sinon ''. */
+export function postalDepartment(code) {
+	const dep = String(code ?? '').slice(0, 2);
+	return /^\d{5}$/.test(String(code ?? '')) && Object.values(FFTA_DEPARTMENTS).includes(dep)
+		? dep
+		: '';
+}
+
 const fftaId = (href) => String(href).match(/\/epreuve\/(\d+)/)?.[1] ?? null;
 
 /**
@@ -127,14 +135,12 @@ export function parseFftaPage(html) {
 		// « TIR EN SALLE DECEMBRE 2026 à SAINT MEDARD EN JALLES » : lieu après le dernier « à ».
 		const at = title.lastIndexOf(' à ');
 		const name = at > 0 ? title.slice(0, at).trim() : title;
-		// Lieu parfois accompagné du code postal : « à 33460 ARSAC », « à BRIVE 19100 ».
-		const place =
-			at > 0
-				? title
-						.slice(at + 3)
-						.replace(/^\d{5}\s+|\s+\d{5}$/g, '')
-						.trim()
-				: '';
+		// Lieu parfois accompagné du code postal : « à 33460 ARSAC », « à BRIVE 19100 »
+		// (il donne alors le département).
+		const where = at > 0 ? title.slice(at + 3) : '';
+		const postal = where.match(/^(\d{5})\s+|\s+(\d{5})$/);
+		const place = where.replace(/^\d{5}\s+|\s+\d{5}$/g, '').trim();
+		const dep = postalDepartment(postal?.[1] ?? postal?.[2]);
 		const dateText = a.find('.competition_item__dates').text().replace(/\s+/g, ' ').trim();
 		const discipline = a.find('.field--name-field-discipline').first().text().trim();
 		const clubSpan = a
@@ -147,6 +153,7 @@ export function parseFftaPage(html) {
 			url,
 			name,
 			place,
+			dep,
 			dates: parseFftaDates(dateText),
 			dateText,
 			discipline,
