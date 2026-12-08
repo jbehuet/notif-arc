@@ -5,6 +5,7 @@ import { SubscribersStore } from '#lib/shared/subscribersStore.js';
 import { EventsStore } from '#lib/shared/eventsStore.js';
 import { activityId, clickKey, isActivityId } from '#lib/shared/activity.js';
 import { sanitizeCategories } from '#lib/shared/categories.js';
+import { fftaEvent, readFftaAlerts } from '#lib/shared/fftaAlerts.js';
 
 // Enregistre un clic sur un lien d'email (appelé par la page /r juste avant la redirection).
 // Réponse toujours 204 : rien n'indique si l'identifiant correspond à un abonné.
@@ -28,8 +29,9 @@ export const POST = async ({ request }) => {
 };
 
 /**
- * Mandat en ligne correspondant au lien cliqué (fiche gardée dans les statistiques du mois),
- * ou null : seul un lien présent dans la liste des mandats est retenu.
+ * Mandat correspondant au lien cliqué (fiche gardée dans les statistiques du mois), ou
+ * null : seul un lien présent dans la liste des mandats CRNATA ou dans les mandats
+ * alertés depuis ffta.fr est retenu.
  */
 async function findMandate(store, href) {
 	if (!href) return null;
@@ -39,6 +41,16 @@ async function findMandate(store, href) {
 			if (!Array.isArray(list)) continue;
 			const e = list.find((x) => x?.href === href);
 			if (e) return { href, title: e.title, date: e.date, category };
+		}
+		// Mandat alerté depuis ffta.fr (lien du PDF ffta.fr).
+		const alerts = await readFftaAlerts(store);
+		const a = Object.values(alerts).find((x) => x?.mandateUrl === href);
+		if (a) {
+			const e = fftaEvent(
+				{ place: a.place, mandateUrl: href, dates: { start: a.start, end: a.end ?? a.start } },
+				a.dep
+			);
+			return { href, title: e.title, date: e.date, category: a.category };
 		}
 	} catch {
 		// statistique facultative

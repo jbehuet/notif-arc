@@ -126,6 +126,7 @@ export async function sendFftaAlert({
 			id: item.id,
 			category: item.category,
 			start: item.dates.start,
+			end: item.dates.end ?? item.dates.start,
 			dep,
 			place: item.place || item.name,
 			name: item.name,

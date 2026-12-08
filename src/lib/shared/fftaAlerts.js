@@ -106,6 +106,27 @@ export function guessDepartment(item, crnata, known = {}) {
 	return '';
 }
 
+/**
+ * Mandats alertés depuis ffta.fr, pas encore publiés sur CRNATA et pas encore passés,
+ * au format CRNATA (avec `source: 'ffta'`), pour la liste de l'accueil.
+ * @param {Record<string, any>} alerts
+ * @param {string} today « AAAA-MM-JJ »
+ * @returns {Record<string, any[]>}
+ */
+export function pendingFftaEvents(alerts, today) {
+	const byCat = {};
+	for (const a of Object.values(alerts ?? {})) {
+		const end = a.end ?? a.start;
+		if (a.crnataHref || !a.mandateUrl || !a.start || end < today) continue;
+		const event = fftaEvent(
+			{ place: a.place, mandateUrl: a.mandateUrl, dates: { start: a.start, end } },
+			a.dep
+		);
+		(byCat[a.category] ??= []).push({ ...event, source: 'ffta' });
+	}
+	return byCat;
+}
+
 /** Le mandat CRNATA est-il celui de l'alerte ? Même discipline, date de début et département. */
 export function matchesAlert(alert, category, event) {
 	if (!alert || alert.crnataHref || alert.category !== category) return false;
