@@ -106,9 +106,8 @@
 									<li class="row">
 										{@render dateBlock(e)}
 										<div class="place">
-											<span class="city"
-												>{e.city}{e.dep ? ` (${e.dep})` : ''}{@render fftaBadge(e)}</span
-											>
+											<span class="city">{e.city}{e.dep ? ` (${e.dep})` : ''}</span>
+											{@render fftaBadge(e)}
 											{#if e.rawDate}<span class="raw">{e.rawDate}</span>{/if}
 										</div>
 										{@render mandatLink(e)}
@@ -446,6 +445,11 @@
 		}
 		.row .city {
 			font-size: 0.9375rem;
+		}
+		/* Badge sous le nom de la ville, aligné à gauche. */
+		.row .ffta {
+			display: table;
+			margin: 0.25rem 0 0;
 		}
 		.row .mandat {
 			padding: 0 0.75rem;
