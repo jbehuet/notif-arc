@@ -49,7 +49,6 @@
 	// Alerte manuelle : mandats ffta.fr absents de CRNATA, choisis dans la liste.
 	let picked = $state([]);
 	let deps = $state({});
-	let showMail = $state(false);
 	let sending = $state(false);
 	const pickedItems = $derived(
 		picked.map((id) => data.items.find((i) => i.id === id)).filter(Boolean)
@@ -66,7 +65,6 @@
 	}
 	function clearPick() {
 		picked = [];
-		showMail = false;
 		drawerOpen = false;
 	}
 	// Tiroir à droite (plein écran sur mobile), ouvert par le bouton « Alerter ».
@@ -430,13 +428,8 @@
 					1
 						? 'ces mandats'
 						: 'ce mandat'}.
-					<button type="button" class="linkish" onclick={() => (showMail = !showMail)}
-						>{showMail ? 'Masquer l’email' : 'Voir l’email'}</button
-					>
 				</p>
-				{#if showMail}
-					<iframe title="Aperçu de l’alerte" srcdoc={form.alertPreview.html}></iframe>
-				{/if}
+				<iframe title="Aperçu de l’alerte" srcdoc={form.alertPreview.html}></iframe>
 				<div class="alert-actions">
 					<label class="confirm">
 						<input type="checkbox" name="confirm" required />
@@ -1076,9 +1069,10 @@
 	.total {
 		margin: 0.25rem 0 0.75rem;
 	}
+	/* L'aperçu occupe la place libre du tiroir. */
 	.drawer iframe {
+		flex: 1 0 420px;
 		width: 100%;
-		height: 420px;
 		border: 1px solid var(--pico-muted-border-color);
 		border-radius: 6px;
 		margin-bottom: 0.75rem;
