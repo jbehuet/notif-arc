@@ -1,0 +1,84 @@
+name: Fusion automatique
+
+# Active la fusion automatique d'une PR qui ne touche que l'affichage, les tests ou la
+# documentation (liste dans .github/scripts/perimetre-auto.sh). GitHub fusionne alors la
+# PR dès que les contrôles obligatoires (Build, Lint) passent. Sinon : étiquette
+# « relecture » et fusion automatique désactivée.
+#
+# Sécurité : pull_request_target exécute la version de ce fichier et du script présente
+# sur main, jamais celle de la PR, et aucun code de la PR n'est récupéré ni exécuté
+# (seule la liste des fichiers est lue via l'API). Seules les PR du propriétaire, depuis
+# une branche de ce dépôt, sont concernées.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: fusion-auto-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  perimetre:
+    name: Périmètre
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      DRAFT: ${{ github.event.pull_request.draft }}
+      MANUAL: ${{ contains(github.event.pull_request.labels.*.name, 'revue manuelle') }}
+    steps:
+      # Branche par défaut (main) : le script de périmètre ne peut pas être modifié par la PR.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Fichiers hors périmètre
+        id: scope
+        run: |
+          gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > files.txt
+          .github/scripts/perimetre-auto.sh < files.txt > critical.txt
+          {
+            echo "### Fichiers modifiés : $(sort -u files.txt | wc -l)"
+            if [ -s critical.txt ]; then
+              echo "Relecture nécessaire pour :"
+              sort -u critical.txt | sed 's/^/- `/; s/$/`/'
+            else
+              echo "Uniquement affichage, tests ou documentation."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -s critical.txt ]; then echo "auto=false" >> "$GITHUB_OUTPUT"; else echo "auto=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Étiquettes
+        run: |
+          gh label create "fusion auto" --color 0e8a16 --description "Fusionnée automatiquement si Build et Lint passent" --force
+          gh label create "relecture" --color d93f0b --description "Touche un point critique : fusion manuelle" --force
+          gh label create "revue manuelle" --color 5319e7 --description "Désactive la fusion automatique pour cette PR" --force
+
+      - name: Activer la fusion automatique
+        if: steps.scope.outputs.auto == 'true' && env.DRAFT != 'true' && env.MANUAL != 'true'
+        run: |
+          gh pr edit "$PR" --add-label "fusion auto"
+          gh pr edit "$PR" --remove-label "relecture" || true
+          gh pr merge "$PR" --auto --merge
+
+      - name: Désactiver la fusion automatique
+        if: steps.scope.outputs.auto != 'true' || env.DRAFT == 'true' || env.MANUAL == 'true'
+        run: |
+          gh pr merge "$PR" --disable-auto || true
+          if [ "${{ steps.scope.outputs.auto }}" != "true" ]; then
+            gh pr edit "$PR" --add-label "relecture"
+          fi
+          gh pr edit "$PR" --remove-label "fusion auto" || true

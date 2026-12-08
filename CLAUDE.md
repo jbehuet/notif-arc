@@ -54,6 +54,8 @@ APP_BASE_URL=http://localhost npm run build
 2. `npm run lint` passe (vérifié en CI, bloquant). Lancer `npm run format` avant de commiter si besoin, sans toucher aux fichiers sans rapport avec la tâche.
 3. La description de la PR indique l'impact pour les abonnés existants (aucun, migration, comportement modifié) et comment la tester.
 
+Fusion automatique (`.github/workflows/fusion-auto.yml`) : une PR du propriétaire qui ne touche que l'affichage (`.svelte`, styles, `static/`), les tests ou la documentation est fusionnée dès que Build et Lint passent (étiquette « fusion auto »). Le périmètre est une liste blanche dans `.github/scripts/perimetre-auto.sh` ; tout le reste reçoit l'étiquette « relecture » et attend le propriétaire. L'étiquette « revue manuelle » désactive la fusion automatique d'une PR. Ne pas élargir ce périmètre sans accord explicite du propriétaire.
+
 ## Conventions
 
 - Textes de l'interface et des emails en français, vouvoiement.
