@@ -69,6 +69,7 @@
 							<div class="place">
 								<span class="city">{e.city}</span>
 								{#if e.dep}<span class="dep">({e.dep})</span>{/if}
+								{@render fftaBadge(e)}
 								{#if e.rawDate}<span class="raw">{e.rawDate}</span>{/if}
 							</div>
 							<span class="tag" style="--c: {e.cat.color}; --bg: {e.cat.bg}">{e.cat.label}</span>
@@ -105,7 +106,9 @@
 									<li class="row">
 										{@render dateBlock(e)}
 										<div class="place">
-											<span class="city">{e.city}{e.dep ? ` (${e.dep})` : ''}</span>
+											<span class="city"
+												>{e.city}{e.dep ? ` (${e.dep})` : ''}{@render fftaBadge(e)}</span
+											>
 											{#if e.rawDate}<span class="raw">{e.rawDate}</span>{/if}
 										</div>
 										{@render mandatLink(e)}
@@ -131,8 +134,14 @@
 	</div>
 {/snippet}
 
+{#snippet fftaBadge(e)}
+	{#if e.source === 'ffta'}
+		<span class="ffta" title="Publié sur ffta.fr, pas encore sur crnata.fr">ffta.fr</span>
+	{/if}
+{/snippet}
+
 {#snippet mandatLink(e)}
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe vers crnata.fr -->
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- lien externe (crnata.fr ou ffta.fr) -->
 	<a class="mandat" href={e.href} rel="external" aria-label="Mandat {e.city} {e.days} {e.month}">
 		<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"
 			><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path
@@ -273,6 +282,17 @@
 		margin-left: 0.375rem;
 		font-size: 0.875rem;
 		color: var(--na-muted);
+	}
+	.ffta {
+		display: inline-block;
+		margin-left: 0.5rem;
+		padding: 0.0625rem 0.4375rem;
+		border: 1px solid var(--na-border);
+		border-radius: 999px;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--na-muted);
+		vertical-align: middle;
 	}
 	.tag {
 		flex: 0 0 auto;

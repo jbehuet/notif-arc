@@ -53,7 +53,9 @@ export function formatEvent(event) {
 		days: dates?.days ?? '',
 		month: dates?.month ?? '',
 		rawDate: dates ? '' : String(event.date ?? '').replace(/^[\s-]+/, ''),
-		start: dates?.start ?? Number.MAX_SAFE_INTEGER
+		start: dates?.start ?? Number.MAX_SAFE_INTEGER,
+		// « ffta » : mandat alerté depuis ffta.fr, pas encore publié sur CRNATA.
+		source: event.source ?? null
 	};
 }
 

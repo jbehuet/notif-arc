@@ -47,4 +47,28 @@ describe('POST /api/activity', () => {
 			'https://x.fr/m1': { t: 'Pau (64)', d: '- 13/12/2026', c: 'tir18m', n: 2 }
 		});
 	});
+
+	it('garde aussi la fiche d’un mandat alerté depuis ffta.fr', async () => {
+		const url = 'https://extranet.ffta.fr/medias/documents_epreuves/m.pdf';
+		state.store.data.set(
+			'ffta/alerts.json',
+			JSON.stringify({
+				alerts: {
+					25807: {
+						category: 'tir18m',
+						place: 'SAINT BENOIT',
+						dep: '86',
+						start: '2027-01-09',
+						end: '2027-01-10',
+						mandateUrl: url
+					}
+				}
+			})
+		);
+		await POST({ request: jsonRequest({ a: activityId('tok'), c: 'tir18m', to: url }) });
+		const { statsKey } = await import('#lib/shared/statsStore.js');
+		expect(state.store.read(statsKey()).top).toEqual({
+			[url]: { t: 'Saint Benoit (86)', d: '- 09/01/2027 - 10/01/2027', c: 'tir18m', n: 1 }
+		});
+	});
 });
