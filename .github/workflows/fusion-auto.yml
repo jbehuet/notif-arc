@@ -5,13 +5,15 @@ name: Fusion automatique
 # PR dès que les contrôles obligatoires (Build, Lint) passent. Sinon : étiquette
 # « relecture » et fusion automatique désactivée.
 #
-# Sécurité : pull_request_target exécute la version de ce fichier et du script présente
-# sur main, jamais celle de la PR, et aucun code de la PR n'est récupéré ni exécuté
-# (seule la liste des fichiers est lue via l'API). Seules les PR du propriétaire, depuis
-# une branche de ce dépôt, sont concernées.
+# Sécurité : seules les PR du propriétaire, depuis une branche de ce dépôt, sont
+# concernées (pas les forks). Le script de périmètre est lu sur main, et aucun code de la
+# PR n'est exécuté (seule la liste des fichiers est lue via l'API). Une PR qui modifie
+# .github/ est toujours hors périmètre.
+# (pull_request et non pull_request_target : ce dernier est bloqué par défaut par GitHub
+# dans les dépôts publics depuis décembre 2026.)
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
 
 permissions:
