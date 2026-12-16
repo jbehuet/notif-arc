@@ -77,7 +77,7 @@
 					<div class="tile-label">Inactifs</div>
 					<div class="tile-value">{data.active.inactive}</div>
 					<div class="tile-sub">
-						{data.inactiveAlerts} alertes reçues ou plus depuis leur dernier clic.
+						{data.inactiveAlerts} alertes ignorées ou plus.
 					</div>
 				</div>
 			</div>
